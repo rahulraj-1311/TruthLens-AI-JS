@@ -1,0 +1,16 @@
+node_modules/
+frontend/dist/
+.venv/
+.env
+.env.*
+!.env.example
+backend/data/
+ml-model/artifacts/
+ml-model/data/True.csv
+ml-model/data/Fake.csv
+ml-model/data/isot/
+ml-model/data/*.csv
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+qa-output/
