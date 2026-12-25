@@ -151,7 +151,9 @@ const deployment = {
  }
  app.get('/api/health',async(req,res)=>{
    await get('SELECT 1 AS ready');
-   res.json({status:'ok',db:{status:'ready',type:db.kind},ml:{status:'ready',demo:trainedModel.metrics.demo,implementation:'JavaScript'},deployment});
+   const database={status:'ready',type:db.kind};
+   if(db.previewVerified)database.previewVerified=true;
+   res.json({status:'ok',db:database,ml:{status:'ready',demo:trainedModel.metrics.demo,implementation:'JavaScript'},deployment});
  });
  app.get('/api/auth/me',(req,res)=>res.json({user:req.user?userPublic(req.user):null}));
  app.post('/api/auth/register',authLimit,async(req,res)=>{
