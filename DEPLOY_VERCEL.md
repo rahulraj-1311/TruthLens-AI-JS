@@ -1,150 +1,75 @@
-# TruthLens AI JS — fix the live deployment
+# TruthLens AI release checklist
 
-This update keeps your React interface, JavaScript TF-IDF + Logistic Regression model, accounts, dashboards, history, feedback and administration. The existing public link can stay **https://truthlens-ai-js.vercel.app/**.
+The target project uses a Vercel Node.js function and Turso Cloud. The existing public address is [truthlens-ai-js.vercel.app](https://truthlens-ai-js.vercel.app/). This guide makes no claim about which revision currently serves that address.
 
-The first version was intentionally local-only. Serving frontend/dist alone cannot run the backend or persist account data. This edition sends /api requests to a Vercel Node.js function and stores data in a Turso Cloud database. It still works locally with SQLite.
+## 1. Verify the release checkout
 
-## 1. Set up the database on the free plan
-
-1. Open the Vercel Marketplace Turso Cloud integration: https://vercel.com/marketplace/tursocloud
-2. Choose Install, select the existing Vercel account/team, choose the existing **truthlens-ai-js** project, and create a new SQLite/libSQL database (for example, truthlens-db). Use the free tier, not a paid plan. If your dashboard offers multiple engine options, choose the SQLite/libSQL-compatible database.
-3. In the project's Environment Variables, verify the integration supplied `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for **Production**. The token needs read/write permission. If installing manually, use your database connection URL and database-specific read/write token. Never use a public browser key for database access.
-4. Do not connect preview deployments to the production database unless you intentionally want shared data; use separate preview credentials or Production only.
-
-The application automatically creates the required tables on its first API request. No database SQL setup is needed. The new cloud database is empty; local accounts/analyses do not migrate automatically. Create a fresh account after deployment.
-
-Official instructions: https://vercel.com/marketplace/tursocloud/database and https://docs.turso.tech/turso-cloud
-
-## 2. Add two more production environment variables
-
-In the **existing** Vercel project, open Settings / Environment Variables, add these entries for Production:
-
-| Name | Value |
-|---|---|
-| APP_ORIGIN | https://truthlens-ai-js.vercel.app |
-| JWT_SECRET | A unique randomly generated secret, at least 32 bytes |
-
-Generate a strong secret in your VS Code PowerShell terminal (Node.js is already installed):
+Work from the repository root on Node.js 24.x with npm. Keep the approved model tracked. Do not run training during installation or deployment.
 
 ```powershell
-node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
-```
-
-Copy the generated 96-character value into the JWT_SECRET field. Do not reuse a password or publish the value. The two Turso variables and JWT_SECRET are server secrets. Never add values to code, GitHub, frontend VITE_ variables, screenshots, or chat. APP_ORIGIN is public and has no trailing slash or path. Mark the token and JWT_SECRET as sensitive where Vercel allows.
-
-**Required variables:** TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, JWT_SECRET, APP_ORIGIN.
-
-Official guide: https://vercel.com/docs/environment-variables/managing-environment-variables
-
-## 3. Update your GitHub project without changing its URL
-
-- Extract this updated ZIP into a separate temporary folder first.
-- In Windows File Explorer, copy all extracted files and folders (including `.gitignore`, `.env.example`, and the new `api` folder) into the root of your existing local **TruthLens-AI-JS** repository. Accept the file replacement prompt. Keep your existing hidden `.git` directory and private local `.env`/SQLite database. The ZIP contains neither.
-- Open that existing repository folder in VS Code. The folder should contain package.json, vercel.json, api, backend, frontend, ml-model and the hidden .git directory.
-- Run these commands one at a time in PowerShell:
-
-```powershell
-git remote -v
-git status
+git status --short --untracked-files=all
+git ls-files --error-unmatch ml-model/artifacts/model.json
+Get-FileHash ml-model/artifacts/model.json -Algorithm SHA256
 npm.cmd ci
 npm.cmd run build:vercel
-npm.cmd test
+node --test tests/api.test.js tests/hosted.test.js tests/extract.test.js
+git diff --check
 ```
 
-Verify origin is your existing repository, https://github.com/rahulraj-1311/TruthLens-AI-JS. If your folder isn't a Git repository, clone that repository to a new folder and copy the ZIP's files into the clone instead of running git init.
+- Expected SHA-256 is `5A002C7A734C4A954551A56F0E920A90831023E0CA489922BEB59D431758F919`. The Vercel build verifies these bytes before invoking Vite. If verification fails, stop and restore the approved file from a trusted revision. Do not regenerate it.
+- Review the proposed file list, including previously untracked UI modules, public assets and `scripts/verify-model.js`. Exclude secrets, raw data, local databases, test output, node_modules and frontend/dist. Check staged paths again before any approved commit.
+- Confirm every public image is copied into frontend/dist. The model belongs in the function bundle only. The UI must never receive the artifact or credentials.
+- On Windows, local libSQL file cleanup can be deferred after a successful test. Check the process exit code and failed test count separately.
 
-After tests pass, stage and inspect exactly what is being published:
+## 2. Configure the intended environment
 
-```powershell
-git add .
-git status
-git diff --cached --stat
-```
+Keep the existing production database and stable signing secret for an upgrade. Use a separate database, signing secret and origin for preview testing. Local SQLite accounts and history do not migrate automatically. The server initializes missing tables on first database use.
 
-Confirm no .env, token, database, node_modules or personal data are staged. If a secret was ever committed previously, remove it from tracking and rotate the exposed credential before continuing. Then:
+| Server setting | Expected value |
+| --- | --- |
+| TURSO_DATABASE_URL | Intended Turso database endpoint using libsql:// or HTTPS |
+| TURSO_AUTH_TOKEN | Database-specific token with read and write access |
+| JWT_SECRET | Stable, high-entropy random secret of at least 32 bytes |
+| APP_ORIGIN | Exact HTTPS origin, e.g. `https://truthlens-ai-js.vercel.app`, without a path, query or fragment |
+| EXTRACTION_HOSTS | Optional comma-separated exact public hostnames. Leave empty for disabled hosted extraction |
 
-```powershell
-git commit -m "Fix Vercel backend and add persistent cloud database"
-git push origin main
-```
+Scope values to the intended environment in Vercel. Use the server environment for credentials. Keep them out of Git, screenshots, logs and VITE_ variables. The origin and platform host settings affect request validation. Changing the signing secret invalidates existing cookies.
 
-Do not force-push. If the push is rejected, fetch/pull and resolve the difference first. If GitHub prompts for authentication, sign in using the official Git credential manager.
+Hosted extraction additionally requires sign-in. Specify hostnames without paths, wildcards or schemes. Maintain the restrictions on DNS, public HTTPS, redirects, response types and size. A site can still deny access. Pasting permitted article text remains available.
 
-## 4. Vercel deployment settings
+## 3. Check Vercel settings
 
-On Vercel use the **same project and same GitHub repository**, not a new site. Check Settings / Build and Deployment if old values were overridden:
+| Option | Repository configuration |
+| --- | --- |
+| Root | Repository root |
+| Runtime | Node.js 24.x as declared in package.json |
+| Install | npm ci |
+| Build | npm run build:vercel |
+| Static output | frontend/dist |
+| Function | api/handler.js, maxDuration 30 seconds |
+| API routing | /api/* via the handler rewrite |
+| Browser routes | index.html rewrites including /history/:id |
 
-| Setting | Value |
-|---|---|
-| Framework Preset | Vite |
-| Root Directory | Repository root (blank or .) |
-| Install Command | npm ci |
-| Build Command | npm run build:vercel |
-| Output Directory | frontend/dist |
-| Node.js | 24.x |
+Keep the includeFiles rule in vercel.json for `ml-model/artifacts/model.json` and `ml-model/data/demo.json`. An existing hosted fallback can train synthetic data in memory if the artifact is absent from the runtime bundle. The checksum gate protects build inputs. Inspect the function bundle and verify runtime model metadata as separate release checks. Never accept a demo fallback for this release.
 
-The included vercel.json defines these settings and routes:
-- /api/* -> the api/handler.js Vercel function
-- React navigation routes such as /register, /dashboard, /history/123 -> frontend index.html
-- Static asset files remain served directly from the frontend build.
+## 4. Verify an authorized preview before production
 
-Build:vercel trains the supplied synthetic demo model, then builds the UI. The function can also train the tiny demo in memory if the generated model file was not bundled, without writing to read-only cloud storage.
+Only create or promote deployments with release approval. Use isolated credentials and a temporary account in preview.
 
-After updating the environment variables and code, allow Git integration to deploy the latest main commit. If needed, open Deployments, select the latest deployment and Redeploy. Environment changes apply only to new deployments.
+1. Check `GET /api/health` for ready database and ML status, hosted mode, Turso Cloud storage, `ml.demo === false` and the intended extraction flag.
+2. Check `GET /api/model` for `demo === false`, selected Logistic Regression, 29,324 training examples, 9,775 evaluation examples and both recorded scores. Compare with the [README](README.md). Verify the bundled artifact hash if the build output is available.
+3. Refresh /login, /model, /about and a saved report URL. Check imagery, dark and light themes, mobile navigation, charts, error messages and authentication redirects.
+4. In preview, register, save an analysis, open history, submit feedback and sign out. Check cross-account denial with a second temporary account. Verify the hosted cookie attributes without copying its value.
+5. Treat missing assets, unexpected demo mode, an incorrect database, broken authorization or failed API health as release blockers. Correct configuration or return to the previous verified deployment with release approval. Preserve the database.
+6. After an approved production release, repeat read-only health, model, routing and asset checks. Do not use production customer records as test fixtures.
 
-## 5. Test the live application
+## Administrator access
 
-First open:
-
-https://truthlens-ai-js.vercel.app/api/health
-
-Expected JSON (not HTML or a 404):
-
-```json
-{
-  "status": "ok",
-  "db": {"status": "ready", "type": "turso"},
-  "ml": {"status": "ready", "demo": true, "implementation": "JavaScript"},
-  "deployment": {"mode": "hosted", "storage": "Turso Cloud", "extraction": false}
-}
-```
-
-Then open the homepage and refresh. The model badge should indicate the demo model is online. Create a fresh test account with a unique password, analyze one sample, save it, check Dashboard & History, sign out and sign in again. Use an email you control and non-sensitive example text. Do not use someone else's email.
-
-If desired, test that the account and analysis are preserved after a redeployment. The database should remain connected and the same JWT secret should remain configured.
-
-If the /api/health endpoint is working, your resume live demo URL does not need changing.
-
-## Local mode (still supported)
-
-```powershell
-npm.cmd ci
-npm.cmd start
-```
-
-Open http://127.0.0.1:4173. Local mode uses your local database and no Turso credentials. `npm.cmd test` works without a cloud account. Admin in local mode: `npm.cmd run admin -- your-registered-email`.
-
-## Optional cloud admin
-
-This is not necessary for normal registration or the live demo. Only the owner of a database should do this. Stop the running local server if needed. Create a protected local .env file in the repository root with the exact TURSO_DATABASE_URL and TURSO_AUTH_TOKEN from the intended cloud database. The .env file is ignored by Git. Use an account you created and control; the app does NOT verify email ownership automatically. Do not grant roles based on an unverified email belonging to somebody else.
-
-```powershell
-npm.cmd run admin:cloud -- your-registered-email
-```
-
-Sign out and back in on the live site. No default admin or password is created. Remove the private .env file if no longer needed, or store it securely offline.
+Use the operator commands only with explicit permission and an independently verified account owner. The app does not verify email ownership. Local administration uses `npm.cmd run admin -- your-registered-email`. The separate `npm.cmd run admin:cloud -- your-registered-email` command writes to the database selected by your server environment. Verify the target and account first. Sign out and back in to refresh the interface.
 
 ## Troubleshooting
 
-| Problem | Check |
-|---|---|
-| /api/health returns Vercel 404 or HTML | Verify api/handler.js and vercel.json were committed at repo root; latest deployment is the updated commit; Framework Vite; root directory repo root. |
-| /api/health returns 503 JSON | Verify the four environment variables are in Production, token is read/write and database exists. Redeploy. Check Runtime Logs without sharing secrets. |
-| API returns 403 site not configured | APP_ORIGIN must match your actual production origin; no path, no trailing slash. Use your official HTTPS URL. |
-| POST returns 403 cross-origin blocked | Access your site directly on the configured HTTPS origin, not embedded on a different website. |
-| Model offline | Check /api/health and /api/model, check that build:vercel ran and no function runtime error occurred. |
-| npm audit warning | Run npm audit. Do not force-upgrade packages blindly. |
-| Vite chunk warning | A nonblocking bundle-size warning, not a failed build. |
-| URL extraction disabled | Paste the accessible article text and optionally provide the source URL. Automatic website fetching is intentionally disabled on public hosting but works locally. |
-
-Limitations: Hosted free tiers have quotas, so they are not an unlimited commercial service. This is a portfolio demo; the 48 synthetic examples do not establish real-world accuracy. Email verification, password recovery, self-service account deletion, full production security/privacy review and real-world generalization are not included. The cloud tests in this package simulate multiple instances using the actual libSQL SDK's local file transport. A live Vercel deployment and cloud Turso connection must be verified after you provision your own credentials.
+- A 503 on startup can indicate missing Turso credentials, a short JWT secret, an invalid host or an unreadable model. Check sanitized server diagnostics.
+- For 403 responses check exact origins, authentication and extraction settings. For 429 responses wait for the rate window to reset.
+- Static HTML alone cannot run the API. Check the root directory, rewrites and function packaging if API routes return HTML.
+- The local hosted test uses two app instances sharing file-backed libSQL. Live provider connectivity, quotas and the packaged function require separate verification.

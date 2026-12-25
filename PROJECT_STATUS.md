@@ -1,15 +1,20 @@
-# TruthLens AI JavaScript v2.1.0 — Vercel/cloud upgrade
-- Existing React interface and native JavaScript classifier retained; online labels/privacy notice and API failures clarified.
-- Local Node/SQLite remains available on loopback. Hosted Express function uses server-side libSQL HTTP/Turso database, automatic idempotent schema setup, durable sessions, scoped access, conditional/transactional database operations, and a shared hashed-IP rate limiter.
-- Hosted cookies use Secure, HttpOnly, SameSite=Strict; a stable unique server secret and configured HTTPS origins are required. Cloud extraction is disabled so the demo cannot be used as a general-purpose website-fetching proxy; local extraction now uses patched parse5.
-- Production Vercel output directory, model training and API/SPA routes are defined in vercel.json. Model trained on synthetic demonstration data; no real-world accuracy claim.
-- Local data is not automatically migrated. Hosting setup requires the user's Turso database credentials and Vercel configuration.
-- Tests and actual deployment verification instructions: DEPLOY_VERCEL.md. See the validation results in the accompanying release response. Live cloud deployment has not been performed.
+# Midnight Intelligence release candidate
 
-## Local release verification
-- Node 24.24.0: frontend production build and synthetic model training succeeded. Vite emitted only a nonblocking large-bundle warning.
-- All 20 automated test checks passed, including two separate hosted-mode app instances using the official libSQL SDK with a shared temporary file; model inference, registration/login, shared session persistence, per-account history, admin access, secure cookies, same-origin checks, and persistent rate limiting were verified.
-- npm audit --omit=dev reported 0 known dependency vulnerabilities at validation time.
-- Vercel routing utilities validated the rewritten API and SPA routes. The installed Vercel Node builder produced a Node 24 function bundle and included both model.json and demo.json.
-- A browser UI smoke test could not be repeated because the browser executable was unavailable in this environment. The React build and HTTP API flows passed.
-- No actual Turso credentials or Vercel account were available: the live cloud connection and deployed website remain to be tested by the owner.
+Local quality audit completed. Pending approval for an isolated preview. The redesigned release has not been verified on Vercel or against live Turso Cloud. Follow [the release checklist](DEPLOY_VERCEL.md).
+
+## Verification scope
+
+- The Windows audit machine ran Node.js 26.15.1 with existing dependencies. Repeat a clean install and build on the project’s declared Node.js 24.x before promotion.
+- `npm.cmd run build:vercel` passed, including the approved SHA-256 check. Vite reported no large-chunk warning. The main JavaScript bundle was 300.88 kB and the largest shared chart chunk was 418.48 kB. The latter is loaded on analytics routes. All five public assets matched the output byte for byte. The static output contained no raw CSV, SQLite, model or environment files.
+- `node --test tests/api.test.js tests/hosted.test.js tests/extract.test.js` passed all 17 checks reported by Node. This matches the preceding milestone. The historical full suite included three additional classifier tests. That file was excluded because it invokes training. No held-out data was opened.
+- The hosted test used two instances and the SDK’s local file transport. Windows reported deferred temporary database cleanup after client close and retries. A lock or access error persisted long enough to exhaust the retries. The exact owner was not established.
+- Headless Chrome and Edge each completed 110 layout combinations across the 11 requested screens at 320, 390, 768, 1024 and 1440 pixels. Dark mode used normal motion and light mode requested reduced motion. Automated checks included page overflow, headings, labels, image loads and chart width. Screenshots were spot-checked separately. Both browsers share Chromium. Firefox, Safari, real touch devices and screen reader testing remain open.
+- Temporary accounts and databases covered authentication, account changes, administrator denial and feedback review, analysis, dashboard states, mobile navigation, archive filters, report reload and deletion. The three existing sample scores and labels matched API responses. See [evaluation notes](docs/MODEL_EVALUATION.md). Extraction verification covered the HTML fixture, invalid input and hosted restrictions. No live publisher fetch was verified.
+
+## Operational decisions
+
+The API returns at most 500 recent history summaries. Search needs one request per previously unloaded full article. The archive now reuses opened report text in memory, fetches up to five texts per explicit scan and cancels pending work when stopped, filtered or unmounted. Server pagination and indexed full-text search would require separate API work.
+
+The project has no lint or type-check scripts. Vite compilation and runtime checks do not substitute for these. No additional packages were installed. Keep the existing server-side extraction restrictions, authentication, rate limits and model thresholds intact.
+
+A build checksum check cannot prove function packaging. Require non-demo status and the expected evaluation metadata from the deployed preview before considering production promotion.

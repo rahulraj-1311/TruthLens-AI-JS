@@ -11,7 +11,7 @@ Base URL: http://127.0.0.1:4173/api locally, or https://truthlens-ai-js.vercel.a
 | POST | /auth/login | email, password | Public |
 | POST | /auth/logout | {} | Public |
 | POST | /analyze | text, optional title/url, save boolean | Public; saving needs account |
-| POST | /extract | url, public HTTPS only | Local only; hosted mode returns 403 with instructions to paste article text |
+| POST | /extract | url, public HTTPS only | Local guests allowed. Hosted requires sign-in and an exact EXTRACTION_HOSTS match. Empty hosted list disables extraction. |
 | GET | /dashboard | Counts, recent activity and records | User |
 | GET | /history | Latest 500 personal results | User |
 | GET | /history/:id | Own analysis details | User |
@@ -23,7 +23,7 @@ Base URL: http://127.0.0.1:4173/api locally, or https://truthlens-ai-js.vercel.a
 | PATCH | /admin/users/:id | active boolean | Admin |
 | PATCH | /admin/feedback/:id | status: open or reviewed | Admin |
 
-The native JavaScript ML component is imported directly by Express. It runs inside the same Node.js process and exposes no separate network service. On local startup, the JSON model is loaded and the JWT signing secret is generated if not configured. The Vercel build trains the hosted demonstration model; the cloud JWT secret is supplied through environment variables and remains stable across function instances. The frontend never receives the secret. Hosted /health checks the database and /model reports the deployment mode.
+Express loads the JavaScript classifier in the Node.js process. Local startup generates a JWT secret if absent. The Vercel build verifies the approved artifact and builds the UI. Supply a stable server-only signing secret across hosted instances. Check /health for database status and /model for the deployment settings and aggregate evaluation metrics. Both should indicate a non-demo model for this release.
 
 Database tables:
 - users(id, name, email, password_hash, role, active, created_at)

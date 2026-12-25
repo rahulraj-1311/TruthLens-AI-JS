@@ -5,7 +5,8 @@ frontend/dist/
 .env.*
 !.env.example
 backend/data/
-ml-model/artifacts/
+ml-model/artifacts/*
+!ml-model/artifacts/model.json
 ml-model/data/True.csv
 ml-model/data/Fake.csv
 ml-model/data/isot/
@@ -13,6 +14,13 @@ ml-model/data/*.csv
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+*.sqlite-journal
+*.db
+*.db-*
+*.sqlite3
+*.sqlite3-*
+Fake.csv
+True.csv
 qa-output/
 .vercel/
 *.zip

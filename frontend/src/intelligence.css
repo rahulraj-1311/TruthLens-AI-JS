@@ -1,0 +1,207 @@
+.laboratory {
+  container-type: inline-size;
+  --lab-pad: clamp(18px, 2.4cqw, 34px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+}
+.laboratory .eyebrow { text-transform: uppercase; letter-spacing: .19em; font-size: 11px }
+.laboratory p { line-height: 1.65; max-width: 85ch }
+.lab-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: center;
+  padding: 0 var(--lab-pad) 0 3.3cqw;
+  background: linear-gradient(110deg, var(--surface), var(--surface-3));
+  overflow: hidden;
+}
+.lab-hero > div { padding-block: 28px }
+.lab-hero h1 { font-size: clamp(36px, 5.4cqw, 78px); letter-spacing: -.055em; line-height: 1.08 }
+.lab-hero em { color: var(--accent) }
+.lab-hero p { margin-top: 12px; overflow-wrap: anywhere }
+.lab-status, .lab-status span, .lab-heading, .lab-heading > span, .measure-plot li,
+.matrix-meta, .lab-counts > div, .lab-notes a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lab-status { margin-top: 14px; font-size: 13px }
+.lab-status i, .measure-plot i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
+.lab-status button { border-color: var(--border) }
+.lab-diagram {
+  width: 100%;
+  max-height: 265px;
+  color: var(--accent);
+  filter: drop-shadow(0 8px 6px #0002);
+}
+.lab-plane { fill: var(--surface-2) }
+.lab-diagram text { font: 600 11px var(--sans); letter-spacing: 1px }
+.lab-diagram > g { animation: settle var(--reveal) var(--ease) backwards }
+.lab-diagram > g:nth-last-child(2) { animation-delay: 80ms }
+.lab-diagram > g:last-child { animation-delay: 160ms }
+@keyframes settle { from { opacity: 0; translate: 0 -12px } }
+
+.lab-performance, .lab-matrix, .lab-dataset, .lab-failure { padding: var(--lab-pad, 24px) }
+.lab-heading { justify-content: space-between; flex-wrap: wrap; margin-bottom: 10px }
+.lab-heading > span { font-size: 13px; color: var(--muted) }
+.lab-heading em { color: var(--accent); padding-left: 8px }
+.metric-instruction { font-size: 13px }
+.metric-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--bg);
+  border: var(--line);
+  border-radius: 11px;
+  margin: 14px 0 24px;
+}
+.metric-picker button {
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  font-size: 13px;
+  border: 0;
+  background: none;
+  padding: 16px clamp(10px, 2cqw, 28px);
+  border-radius: 9px;
+  transition: background var(--fast), box-shadow var(--fast);
+}
+.metric-picker button:hover { background: var(--surface-2) }
+.metric-picker strong {
+  color: var(--text);
+  font-weight: 550;
+  letter-spacing: -.04em;
+  font-size: clamp(23px, 3.1cqw, 44px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.metric-picker [aria-pressed=true] {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: inset 0 -3px var(--accent);
+}
+.metric-picker [aria-pressed=true] strong, .lab-performance .lab-leader { color: var(--accent) }
+#model-comparison { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--lab-pad); align-items: center }
+.measure-copy p { font-size: 13px; margin-top: 9px }
+.lab-leader { font-weight: 600 }
+.measure-plot { min-width: 0; padding-left: var(--lab-pad); border-left: var(--line) }
+.measure-plot ul { margin: 0 0 8px; padding: 0; font-size: 13px }
+.measure-plot li { margin-bottom: 5px }
+.measure-plot b { margin-left: auto }
+.lab-bars { height: 95px; animation: rise var(--reveal) var(--ease) }
+.lab-bars :focus-visible { outline: var(--focus) }
+.lab-tip {
+  display: grid;
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 12px;
+  border: var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.matrix-pair, .lab-dataset, .lab-notes > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.matrix-pair { margin-top: 18px }
+.lab-matrix h3 { font-size: 18px }
+.matrix-meta { flex-wrap: wrap; margin-block: 8px 20px; color: var(--muted); font-size: var(--fine) }
+.matrix-meta b { margin-left: auto; color: var(--text); font-size: 15px }
+.matrix-meta span:nth-child(2) { color: var(--accent); font-weight: 600 }
+.lab-matrix table { border-collapse: separate; border-spacing: 4px; table-layout: fixed; white-space: normal }
+.lab-matrix :is(th,td) {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: center;
+  text-transform: none;
+  font-size: var(--fine);
+  letter-spacing: 0;
+}
+.lab-matrix th { padding-block: 4px; font-weight: 500 }
+.lab-matrix tr > th:first-child { text-align: left }
+.lab-matrix button {
+  width: 100%;
+  min-height: 72px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border-radius: 7px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  background: color-mix(in srgb, currentColor calc(5% + var(--heat) * 23%), var(--surface));
+  transition: border-color var(--fast), transform var(--duration) var(--spring);
+}
+.lab-matrix button:hover, .lab-matrix button:focus-visible { border-color: currentColor; transform: translateY(-2px) }
+.lab-matrix button strong { font-size: clamp(20px, 2.2cqw, 32px); color: var(--text); font-weight: 550; letter-spacing: -.04em }
+.lab-matrix p { font-size: 13px; margin-top: 12px; min-height: 3.3em }
+.lab-dataset {
+  grid-template-columns: 1.3fr 1fr;
+  background: var(--glass);
+  align-items: center;
+  gap: var(--lab-pad);
+}
+.lab-dataset p { margin-top: 12px; font-size: 13px; overflow-wrap: anywhere }
+.lab-counts { background: var(--surface-2); padding: 6px var(--lab-pad); border: var(--line); border-radius: 10px }
+.lab-counts > div { justify-content: space-between; padding-block: 12px }
+.lab-counts > div + div { border-top: var(--line) }
+.lab-counts span { font-size: 13px; color: var(--muted) }
+.lab-counts strong { color: var(--accent); font-size: 25px; font-weight: 550 }
+.lab-counts .split-scale { padding: 0; height: 7px; background: var(--info); border-radius: 4px; overflow: hidden }
+.split-scale i { height: 100%; background: var(--accent) }
+.lab-method > p { margin-top: 10px }
+.lab-method ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+}
+.lab-method li { border-top: 1px solid var(--control-edge); padding-top: 14px }
+.lab-method li svg { color: var(--accent) }
+.lab-method li h3 { font-size: 15px; margin: 10px 0 6px }
+.lab-method li p { font-size: 13px }
+.lab-notes { border-top: var(--line); padding-top: 24px }
+.lab-notes > div { margin-top: 18px; gap: var(--lab-pad) }
+.lab-notes p, .lab-notes a { margin-top: 12px }
+.lab-notes a { font-weight: 600; width: fit-content }
+@container (max-width: 980px) {
+  .lab-method ol { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .lab-matrix { padding: 16px }
+  .lab-matrix button { flex-direction: column; gap: 3px }
+  .lab-matrix th { font-size: 11px }
+}
+@container (max-width: 740px) {
+  .matrix-pair, .lab-dataset, #model-comparison, .lab-notes > div { grid-template-columns: minmax(0, 1fr) }
+  .measure-plot { padding: 0; border: none }
+  .lab-hero { grid-template-columns: 1fr 1fr }
+  .lab-hero > div { padding-block: 20px }
+  .lab-hero em { display: block }
+  .lab-matrix button { flex-direction: row }
+  .lab-heading em { display: block; padding: 5px 0 0 }
+  .lab-method ol { grid-template-columns: repeat(2, minmax(0,1fr)) }
+}
+@container (max-width: 560px) {
+  .laboratory .lab-hero { grid-template-columns: minmax(0,1fr); padding: 19px }
+  .lab-hero > div { padding: 0 }
+  .lab-hero em { display: inline }
+  .lab-hero h1 { font-size: clamp(30px, 7cqw, 38px) }
+  .lab-diagram { height: 140px; margin: 4px auto 0 }
+  .metric-picker { grid-template-columns: 1fr 1fr; margin-block: 14px 20px }
+  .metric-picker button { font-size: 12px; padding-block: 13px }
+  .measure-plot li { font-size: 12px; gap: 5px }
+  .lab-matrix p { min-height: 0 }
+}
+@container (max-width: 365px) {
+  .lab-method ol { grid-template-columns: 1fr }
+  .lab-matrix { padding: 12px }
+  .lab-matrix button { flex-direction: column }
+  .lab-matrix th { font-size: 10px }
+  .lab-counts { padding-inline: 10px }
+  .lab-counts strong { font-size: 21px }
+}

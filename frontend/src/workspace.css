@@ -1,0 +1,223 @@
+.news-workspace {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.investigation {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #c6aa7645;
+  border-radius: var(--radius);
+  background: #0d1914;
+  color: var(--porcelain);
+  padding: clamp(26px, 3.3cqw, 46px) 4cqw;
+}
+.investigation img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 61%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 49%;
+  mask-image: linear-gradient(90deg, transparent, black 40%);
+  z-index: -1;
+  transition: transform 800ms var(--ease);
+}
+@media (hover: hover) {
+  .investigation:hover img { transform: scale(1.025) }
+}
+.investigation .eyebrow {
+  color: #e5c48c;
+  text-transform: uppercase;
+  letter-spacing: .19em;
+  font-size: 11px;
+}
+.investigation .eyebrow::before {
+  content: "";
+  width: 32px;
+  border-top: 1px solid;
+}
+.investigation h1 {
+  font-size: clamp(40px, 6.1cqw, 76px);
+  line-height: .99;
+  letter-spacing: -.046em;
+  margin-block: 16px;
+}
+.investigation em { color: #e4c28d }
+.investigation p { max-width: min(45%, 410px); color: #cdd5ce; font-size: clamp(14px, 1.46cqw, 16px) }
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(310px, 1fr);
+  gap: clamp(16px, 2cqw, 26px);
+  align-items: start;
+}
+.editor, .assessment { padding: clamp(18px, 2.55cqw, 32px) }
+.desk-heading, .clear-draft, .mode-switch button, #input-hint, .guest-note,
+.samples, .samples button, .prediction, .verify a, .report-meta a, .pattern > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.desk-heading, #input-hint, .pattern > div:first-child { justify-content: space-between }
+.desk-heading { min-height: 36px; margin-bottom: 18px }
+.desk-heading > svg, .desk-heading .icon { color: var(--accent) }
+.clear-draft, .mode-switch button, .samples button {
+  background: transparent;
+  border: 0;
+  font-size: var(--fine);
+  color: var(--muted);
+  min-height: 34px;
+  padding: 0;
+  transition: color var(--fast), background var(--fast);
+}
+.clear-draft:hover { color: var(--negative) }
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  isolation: isolate;
+  background: var(--bg);
+  border: var(--line);
+  border-radius: 11px;
+  padding: 4px;
+  margin-bottom: 22px;
+}
+.mode-switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), var(--shadow);
+  border-radius: 7px;
+  z-index: -1;
+  transition: transform var(--duration) var(--ease);
+}
+.mode-switch[data-mode="url"]::before { transform: translateX(100%) }
+.mode-switch button { justify-content: center; font-weight: 600; font-size: 13px; min-height: 42px; border-radius: 6px }
+.mode-switch button[aria-pressed=true], .mode-switch button:hover { color: var(--text) }
+.mode-switch button[aria-pressed=true] svg { color: var(--accent) }
+.editor .field { margin-bottom: 18px }
+.editor .field label { font-size: 13px }
+.editor .field label span { font-size: 12px }
+.editor .field :is(input, textarea) { padding: 12px 14px; line-height: 1.6 }
+.editor .field textarea { min-height: 164px }
+.editor .field :is(input, textarea):focus { border-color: var(--accent) }
+.source-entry, .findings, .feedback-form { animation: rise var(--duration) var(--ease) }
+#input-hint, .guest-note, .samples { font-size: var(--fine); color: var(--muted) }
+.guest-note svg { flex: none }
+.guest-note a { text-decoration: underline; text-underline-offset: 3px }
+.editor .analyze-button { width: 100%; margin-top: 18px; min-height: 48px; font-size: 14px }
+.analyze-button svg:last-child { margin-left: auto; transition: transform var(--duration) var(--spring) }
+.analyze-button:hover:enabled svg:last-child { transform: translateX(3px) }
+.analyze-button:disabled { opacity: 1; color: var(--muted); background: var(--surface-3) }
+.samples { flex-wrap: wrap; margin-top: 14px; gap: 0 14px }
+.samples button { gap: 3px; color: var(--accent) }
+.samples button:hover { text-decoration: underline }
+
+.report-slot { min-width: 0; align-self: stretch; scroll-margin-top: 6px; outline: none }
+.assessment {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--surface-3) 40%, var(--surface)), var(--surface) 48%);
+}
+.assessment .desk-heading { border-bottom: var(--line); padding-bottom: 16px; margin: 0 }
+.awaiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 10px;
+  text-align: center;
+  padding: 12px 0 28px;
+}
+.awaiting h3 { font: 500 23px var(--serif) }
+.awaiting p { max-width: 290px; line-height: 1.7 }
+.awaiting .skeleton:last-child { width: 40% }
+.score-dial {
+  width: min(184px, 100%);
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 14px auto;
+}
+.awaiting .score-dial { color: var(--accent); width: 152px }
+.score-dial svg:first-child { position: absolute; inset: 0; width: 100%; height: 100% }
+.score-dial strong { font-size: 34px; letter-spacing: -.05em; font-weight: 600; line-height: 1.2 }
+.score-dial strong span { font-size: .6em }
+.score-dial small { display: block }
+.score-arc { animation: trace-score 760ms var(--ease) }
+@keyframes trace-score { from { stroke-dashoffset: 100 } }
+.prediction {
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 650;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  padding: 10px 6px;
+}
+.score-note, .score-dial { text-align: center }
+.score-note, .reasons p, .verify p, .report-meta, .pattern { font-size: 13px }
+.pattern { margin-top: 16px }
+.pattern-track { height: 6px; background: var(--border); overflow: hidden; border-radius: 4px; margin-top: 7px }
+.pattern-track i {
+  display: block;
+  background: currentColor;
+  height: 100%;
+  transform-origin: left;
+  animation: extend-score var(--reveal) var(--ease);
+}
+@keyframes extend-score { from { transform: scaleX(0) } }
+.reasons, .verify, .report-meta { padding-top: 18px; border-top: var(--line) }
+.reasons { margin-top: 20px }
+.reasons p { display: flex; gap: 8px; align-items: start; margin-block: 10px }
+.reasons svg { flex: none; color: var(--info); margin-top: 3px }
+.verify p { margin-top: 8px }
+.verify blockquote {
+  margin: 14px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+  font: italic 16px/1.5 var(--serif);
+  overflow-wrap: anywhere;
+}
+.verify a { min-height: 44px; border-bottom: var(--line); font-size: 13px; font-weight: 600 }
+.verify a:last-child { border: 0 }
+.verify a svg:last-child { margin-left: auto }
+.report-meta { display: grid; gap: 8px; margin-top: auto }
+.report-meta a { width: fit-content; font-weight: 600; min-height: 28px }
+.report-meta a:first-child:not(:only-child) { color: var(--text) }
+.report-meta a:first-child svg { color: var(--accent) }
+
+@container (max-width: 730px) {
+  .desk { grid-template-columns: minmax(0, 1fr) }
+  .investigation p { max-width: 50% }
+  .awaiting { padding-block: 0 }
+}
+@container (max-width: 550px) {
+  .investigation { padding: 20px; display: flex; align-items: end; min-height: 330px }
+  .investigation img {
+    width: 100%;
+    height: 62%;
+    inset: 0 0 auto;
+    object-position: 65% 40%;
+    mask-image: linear-gradient(black 35%, transparent 97%);
+  }
+  .investigation p { max-width: 100%; font-size: 13px }
+  .investigation h1 { font-size: clamp(33px, 9cqw, 44px); margin: 8px 0 10px }
+  .investigation .eyebrow { font-size: 10px; margin: 0 }
+  .mode-switch button { font-size: 12px; gap: 5px }
+  .desk-heading { margin-bottom: 12px }
+}
+@container (max-width: 360px) {
+  .editor, .assessment { padding: 14px }
+  .mode-switch button svg { display: none }
+  #input-hint { font-size: 11px }
+  .inline-input { flex-direction: column }
+}

@@ -1,0 +1,126 @@
+:root {
+  color-scheme: dark;
+  --obsidian: #0c100e;
+  --forest: #26382f;
+  --sage: #829187;
+  --gold: #c6aa76;
+  --porcelain: #f1efe6;
+  --bg: var(--obsidian);
+  --sidebar: #101712;
+  --surface: #151d19;
+  --surface-2: #1b2720;
+  --surface-3: var(--forest);
+  --border: #324039;
+  --control-edge: var(--sage);
+  --text: var(--porcelain);
+  --muted: #b4beb6;
+  --dim: #a2afa6;
+  --accent: var(--gold);
+  --accent-strong: #e6cc99;
+  --accent-text: var(--obsidian);
+  --positive: #69d6a6;
+  --negative: #f29c95;
+  --uncertain: #eec174;
+  --info: #98bcdc;
+  --shadow: 0 8px 26px #0002;
+  --highlight: #fff1;
+
+  --serif: Georgia, 'Times New Roman', serif;
+  --sans: 'Segoe UI', system-ui, sans-serif;
+  --fine: .75rem;
+  --body: .875rem;
+  --section: clamp(1.42rem, 2vw, 1.72rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --control: 44px;
+  --radius: 14px;
+  --rail: 258px;
+  --compact: 80px;
+  --header: 74px;
+  --gutter: clamp(24px, 3vw, 52px);
+  --line: 1px solid var(--border);
+  --glass: color-mix(in srgb, var(--sidebar) 94%, transparent);
+  --focus: 2px solid var(--accent-strong);
+  --chart-line: var(--positive);
+  --fast: 140ms;
+  --duration: 240ms;
+  --reveal: 420ms;
+  --ease: cubic-bezier(.22,.75,.27,1);
+  --spring: cubic-bezier(.22,1.45,.44,1);
+
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  scroll-padding-top: calc(var(--header) + var(--space-4));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f3ed;
+  --sidebar: #faf9f4;
+  --surface: #fffefa;
+  --surface-2: #f0f2eb;
+  --surface-3: #dfe8df;
+  --border: #cdd4ca;
+  --control-edge: #717e75;
+  --text: #17251d;
+  --muted: #45574c;
+  --dim: #536357;
+  --accent: #73521b;
+  --accent-strong: #513508;
+  --accent-text: #fff;
+  --positive: #076342;
+  --negative: #9b3434;
+  --uncertain: #805004;
+  --info: #355d84;
+  --shadow: 0 8px 26px #22352a09;
+  --highlight: #fff;
+}
+
+/* Shared surfaces and native controls also support the existing page markup. */
+body { font-size: var(--body) }
+h1, h2 { font-family: var(--serif); font-weight: 500 }
+.content h2 { font-size: var(--section) }
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px var(--highlight), var(--shadow);
+  transition: box-shadow var(--duration);
+}
+.card:focus-within {
+  box-shadow: inset 0 1px color-mix(in srgb, var(--accent) 45%, transparent), var(--shadow);
+}
+.content :is(.field input, .field textarea, select, .search-input) {
+  border-color: var(--control-edge);
+  transition: border-color var(--fast);
+}
+.search-input:focus-within { outline: var(--focus); outline-offset: 3px }
+.content .button:active:not(:disabled), .topbar .button:active { transform: scale(.97) }
+.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+.result-footer svg, .caption svg { color: var(--info) }
+.skeleton {
+  height: 12px;
+  width: min(100%, 11rem);
+  background: var(--surface-3);
+  border-radius: 6px;
+  animation: breathe 1s ease-in-out alternate 4;
+}
+@property --progress { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.gauge { transition: --progress var(--reveal) var(--ease) }
+@starting-style { .gauge { --progress: 0% !important } }
+.chart-area, .donut-wrap, .content > :first-child { animation: rise var(--reveal) var(--ease) }
+.toast, .error, dialog[open], :popover-open { animation: rise var(--duration) var(--ease) }
+@keyframes rise { from { opacity: .3; transform: translateY(5px) } }
+@keyframes breathe { to { opacity: .45 } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

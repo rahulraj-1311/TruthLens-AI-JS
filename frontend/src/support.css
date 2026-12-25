@@ -1,0 +1,112 @@
+.support-centre {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 1180px;
+  width: 100%;
+  margin-inline: auto;
+}
+.support-centre .page-head { margin: 0 }
+.support-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: clamp(24px, 5cqi, 72px);
+  align-items: start;
+  border-top: var(--line);
+  padding-top: var(--space-6);
+}
+.support-form {
+  display: grid;
+  gap: var(--space-5);
+  padding: clamp(18px, 3cqi, 36px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.support-form fieldset { min-width: 0; border: none; margin: 0; padding: 0 }
+.support-form legend, .support-form .field label { font-weight: 600; padding: 0; color: var(--text); font-size: var(--body) }
+.support-topics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.support-topics label { position: relative; cursor: pointer }
+.support-topics input { position: absolute; opacity: 0; inset: 0; width: 100%; margin: 0; cursor: inherit }
+.support-topics span {
+  display: grid;
+  place-items: center;
+  min-height: var(--control);
+  border: 1px solid var(--control-edge);
+  border-radius: 8px;
+  color: var(--muted);
+  transition: background var(--fast);
+}
+.support-topics label:hover span { background: var(--surface-2) }
+.support-topics :checked + span {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  font-weight: 650;
+  box-shadow: inset 0 -2px var(--accent);
+}
+.support-topics :focus-visible + span { outline: var(--focus); outline-offset: 3px }
+.support-form .field { margin: 0; min-width: 0 }
+.support-form :is(textarea, select) { min-width: 0; width: 100%; text-overflow: ellipsis }
+.support-form textarea { padding: 16px; line-height: 1.65; resize: vertical; min-height: 9rem }
+.support-form textarea::placeholder { color: var(--dim) }
+#feedback-limit { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .8125rem }
+#feedback-limit .over-limit { color: var(--negative) }
+.support-reference { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px }
+.support-reference .button { justify-self: start }
+.support-form .error, .support-sent { margin: 0 0 16px }
+.support-progress { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+.support-sent { display: flex; align-items: center; gap: 8px; color: var(--positive) }
+.support-notes { padding-block: 12px }
+.support-notes > svg, .support-reader h2 span, .support-index button span { color: var(--accent) }
+.support-notes h2 { margin: 12px 0 }
+.support-notes p, .support-reader p { color: var(--muted); line-height: 1.75; margin: 12px 0 0 }
+.support-links { display: grid; margin-top: 26px; border-top: var(--line) }
+.support-links a, .support-index button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  border: none;
+  border-bottom: var(--line);
+  background: transparent;
+  padding: 10px 0;
+  color: var(--text);
+  text-align: left;
+}
+.support-links a { justify-content: space-between }
+.support-links svg { color: var(--accent); flex: none; transition: transform var(--fast) }
+.support-links a:hover, .support-index button:hover { color: var(--accent-strong) }
+.support-links a:hover svg { transform: translateX(3px) }
+
+.privacy-layout { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.65fr) }
+.support-environment { display: grid; gap: 6px; padding: 20px; margin-bottom: 18px }
+.support-environment strong { font-size: 1.05rem }
+.support-environment span { color: var(--muted) }
+.support-index nav { display: grid }
+.support-reader { max-width: 75ch; font-size: 1rem }
+.support-reader section + section { margin-top: 30px; border-top: var(--line); padding-top: 30px }
+.support-reader h2 { display: flex; align-items: baseline; gap: 16px; margin: 0; line-height: 1.25 }
+.support-reader h2 span, .support-index button span { font: 600 .8rem var(--sans); letter-spacing: .08em }
+.support-reader strong { color: var(--text) }
+.support-reader p a { text-decoration: underline; text-underline-offset: 3px }
+.support-reader .support-warning { color: var(--uncertain) }
+@media (min-height: 620px) {
+  .support-index { position: sticky; top: calc(var(--header) + 24px) }
+}
+@container (max-width: 760px) {
+  .support-layout { grid-template-columns: minmax(0,1fr); padding-top: 20px }
+  .support-index { position: static }
+  .support-index nav { grid-template-columns: repeat(2, 1fr); gap: 0 16px }
+}
+@container (max-width: 510px) {
+  .support-form { gap: 18px }
+  .support-topics { grid-template-columns: repeat(2, 1fr) }
+  .support-index nav { grid-template-columns: 1fr }
+  .support-form .button { width: 100%; white-space: normal }
+}

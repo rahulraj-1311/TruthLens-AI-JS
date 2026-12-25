@@ -1,0 +1,254 @@
+/* Shared breakpoints: narrow desktop 1150, drawer 900, phone 650 (px). */
+.shell {
+  --offset: var(--rail);
+  --measure: 1500px;
+}
+.compact { --offset: var(--compact) }
+.skip {
+  position: fixed;
+  top: -6rem;
+  left: 1rem;
+  background: var(--surface);
+  padding: var(--space-3);
+  z-index: 30;
+}
+.skip:focus { top: 1rem }
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: 0 var(--space-4) var(--space-4);
+  background: var(--sidebar);
+  border-right: var(--line);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  color: var(--text);
+}
+aside.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--offset);
+  transition: width var(--duration) var(--ease);
+  z-index: 11;
+}
+.masthead, .brand, .nav-item, .breadcrumb, .top-actions, .service-toggle, .service-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.masthead {
+  min-height: 102px;
+  padding: 0 4px;
+  border-bottom: var(--line);
+  justify-content: space-between;
+}
+.brand {
+  font: 500 26px/1 var(--serif);
+  letter-spacing: -.045em;
+  color: var(--text);
+  white-space: nowrap;
+}
+.brand img, .nav-item svg { flex-shrink: 0 }
+.brand em { font: 600 13px var(--sans); letter-spacing: .06em; color: var(--accent) }
+.brand small {
+  display: block;
+  margin-top: 6px;
+  font: 400 12px var(--sans);
+  letter-spacing: .018em;
+}
+.rail-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 10px;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--dim);
+}
+.rail-label::before { content: ""; width: 14px; border-top: 1px solid var(--accent) }
+.nav-item {
+  position: relative;
+  width: 100%;
+  min-height: var(--control);
+  margin-top: 3px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--body);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--fast), color var(--fast);
+}
+.nav-item svg { stroke-width: 1.65 }
+.nav-item:hover, .service-toggle:hover { background: var(--surface-2); color: var(--text) }
+.nav-item:hover, .brand:hover, .avatar:hover { text-decoration: none }
+.nav-item.active {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: 650;
+  border-color: color-mix(in srgb, var(--accent) 21%, transparent);
+}
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset: 11px auto 11px -1px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.nav-item.active svg, .join { color: var(--accent) }
+.rail-bottom { margin-top: auto; padding-top: 14px; border-top: var(--line) }
+.profile { padding-left: 4px; color: var(--text) }
+.profile span { overflow: hidden; text-overflow: ellipsis }
+.profile small { display: block; font-weight: 400 }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface-3);
+  border: var(--line);
+  font-weight: 650;
+  color: var(--accent);
+}
+.compact aside :is(.brand span, .nav-item span, .rail-label) { display: none }
+.compact aside :is(.masthead, .nav-item) { justify-content: center; padding-inline: 0 }
+.compact aside nav + nav { border-top: var(--line); padding-top: var(--space-4) }
+.compact aside { gap: var(--space-4) }
+
+.main-shell {
+  margin-left: var(--offset);
+  transition: margin-left var(--duration) var(--ease);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: var(--header);
+  background: var(--glass);
+  backdrop-filter: blur(9px);
+  border-bottom: var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--gutter);
+}
+.breadcrumb { min-width: 0; color: var(--dim); font-size: 13px }
+.breadcrumb b {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar .icon, dialog .icon { flex: none; width: 40px; height: 40px }
+.breadcrumb .icon { margin-left: -8px }
+.top-actions { flex: none }
+.top-actions .button { min-height: 38px; padding-inline: 15px }
+.service-toggle {
+  background: none;
+  border: 0;
+  padding: 8px 12px;
+  min-height: 40px;
+  gap: var(--space-2);
+  color: var(--muted);
+  border-radius: 8px;
+  font-size: var(--fine);
+}
+.service-toggle i { width: 7px; height: 7px; background: currentColor; border-radius: 50% }
+.service-sheet {
+  margin: 0;
+  inset: calc(var(--header) - 4px) var(--gutter) auto auto;
+  width: min(300px, 92vw);
+  padding: 20px;
+  color: var(--text);
+  box-shadow: 0 16px 46px #0003;
+}
+.service-line { justify-content: space-between; border-bottom: var(--line); padding: 12px 0; font-size: 13px }
+.service-sheet .button { margin-top: 16px; width: 100% }
+.service-sheet p { margin-top: 8px; color: var(--negative) }
+.content {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter) 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  flex: 1;
+  align-content: start;
+  outline: none;
+}
+footer {
+  border-top: var(--line);
+  padding: var(--space-4) var(--gutter);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fine);
+  color: var(--dim);
+}
+.mobile-menu, .mobile-brand { display: none }
+body:has(dialog[open]) { overflow: hidden }
+dialog {
+  inset: 0 auto 0 0;
+  height: 100dvh;
+  max-height: none;
+  width: min(320px, 92vw);
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+dialog .rail { height: 100% }
+dialog::backdrop { background: #060b09aa }
+
+@media (max-width: 1150px) {
+  :root { --rail: 232px; --gutter: 24px }
+  .rail { padding-inline: 12px }
+  .nav-item { font-size: 13px }
+  .breadcrumb span, .breadcrumb > svg { display: none }
+}
+@media (max-width: 900px) {
+  :root { --header: 64px }
+  .main-shell { margin-left: 0 }
+  aside.rail, .collapse { display: none }
+  .mobile-menu { display: inline-flex }
+  .mobile-brand { display: grid; place-items: center; flex: none; min-height: 40px; margin-right: 4px }
+}
+@media (max-width: 650px) {
+  :root { --gutter: 14px }
+  .content { padding-block: 18px 26px; gap: var(--space-4) }
+  .top-actions, .breadcrumb { gap: 4px }
+  .service-toggle { width: 40px; padding: 4px; gap: 4px }
+  .service-toggle span, .top-actions .button svg { display: none }
+  .top-actions .button { padding-inline: 10px }
+  .content :is(input, textarea, select) { font-size: 16px }
+  .matrix b { padding-inline: 4px }
+}
+@media (max-width: 359px) {
+  .top-actions, .breadcrumb { gap: 0 }
+  .topbar { gap: 2px }
+  .breadcrumb b { font-size: 12px }
+}
+
+.admin-panel .section-header { flex-wrap: wrap; gap: var(--space-2) }
+.admin-panel .table-wrap:focus-visible { outline: var(--focus); outline-offset: 3px }
+.admin-panel .feedback-item { margin-top: var(--space-4); overflow-wrap: anywhere }
+.admin-panel .feedback-item p { white-space: pre-wrap; color: var(--text) }
+.admin-panel .button { min-height: var(--control); flex: none }
+@media (max-width: 650px) {
+  .admin-stats.stat-grid.three { grid-template-columns: 1fr }
+}

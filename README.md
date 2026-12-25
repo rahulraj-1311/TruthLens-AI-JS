@@ -1,195 +1,98 @@
-# TruthLens AI — JavaScript Edition (Local + Vercel)
-**Think before you trust.** A full-stack AI news analysis and evidence-review project for local development or a hosted educational demo.
+# TruthLens AI
 
-Every application component, including the machine learning model and training pipeline, is written in **JavaScript**. The React frontend uses JSX, and Local storage uses the built-in Node.js SQLite module. The Vercel deployment instead uses Turso Cloud through the libSQL JavaScript SDK. No Python, Flask, or paid AI API is required. Local mode needs no accounts with cloud providers. Cloud mode requires a Turso database and server-only credentials.
+[GitHub repository](https://github.com/rahulraj-1311/TruthLens-AI-JS) · [Live demo](https://truthlens-ai-js.vercel.app/) · [API](docs/API.md) · [Deployment](DEPLOY_VERCEL.md)
 
-> Educational prototype: the bundled 48 synthetic examples demonstrate the software, not real-world factual accuracy. TruthLens classifies language patterns rather than verifying facts.
+**Think before you trust.** TruthLens classifies English news text using a JavaScript machine learning pipeline. Use the result to guide independent research. Language patterns cannot establish whether a claim is true.
 
-## Deploy the complete application to Vercel
+This README describes the Midnight Intelligence working tree. The public URL points to the existing deployment. Deployment of these changes has not been verified.
 
-See **[DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)** for the exact steps. The root `vercel.json` builds the frontend into `frontend/dist`, routes API requests to a Node function, and includes the trained synthetic demonstration model. Connect Turso Cloud and set the required environment variables before redeploying. Your existing production URL can remain unchanged.
+## What you can do
 
-## Run on Windows in VS Code (two commands)
+- Analyze a headline or article as a guest. Paste 20–15,000 characters, or extract accessible text from a supported public HTTPS page. Review the text before submitting.
+- Inspect the classification, confidence, vocabulary coverage and reasons. Open external sources for further research. The Google research link sends an excerpt of up to 150 characters when opened.
+- Sign in to save analyses, explore activity and classification charts, search and filter recent reports, export JSON, delete individual records and submit feedback with an optional saved report reference.
+- Review the model comparison, confusion matrices, interactive workflow and privacy guide. Change your name and password or sign out in account settings.
+- Administrators can review feedback and manage the active status of ordinary accounts. No default administrator password is provided.
 
-### Prerequisite
-Install **Node.js 24 LTS** with npm: https://nodejs.org/. If Node 24 is installed already, you do not need to reinstall it. Restart VS Code after a new installation.
+## Midnight Intelligence
 
-1. Right-click the ZIP and select **Extract All**. The archive contains project files directly at its root.
-2. In VS Code choose **File > Open Folder**. Select the extracted folder that contains `package.json`, `frontend`, `backend`, and `ml-model`.
-3. Choose **Terminal > New Terminal**. In PowerShell, verify that you are in the right folder:
+The responsive React shell uses an investigative lens mark, editorial serif headings, system sans-serif type and tabular numerals. Obsidian, forest, silver sage, champagne and porcelain tokens live in `frontend/src/tokens.css`. Shared components in `ui.jsx` and `Shell.jsx` support a collapsible sidebar, mobile navigation, service status, keyboard focus, light and dark themes and reduced motion. Reports pair semantic colours with text. Recharts loads on analytics routes. Fonts and imagery require no third-party requests.
+
+## Technology
+
+| Layer | Implementation |
+| --- | --- |
+| Browser | React, Vite, React Router, Lucide, Recharts, CSS |
+| API | Node.js 24.x, Express, JSON REST, bcryptjs, signed JWT cookies with server sessions |
+| Storage | Local Node SQLite or hosted Turso Cloud via the libSQL JavaScript client |
+| Hosting | Vercel static frontend and Node function in `api/handler.js` |
+| ML | Native JavaScript, TF-IDF, Logistic Regression, Multinomial Naive Bayes |
+
+No Python environment, separate inference server or paid AI API is required.
+
+## Windows setup
+
+Install Node.js 24.x with npm and Git. Open PowerShell in VS Code. If you already have the repository, start at its root and skip the clone commands.
 
 ```powershell
-Test-Path package.json
+git clone https://github.com/rahulraj-1311/TruthLens-AI-JS.git
+Set-Location TruthLens-AI-JS
 node --version
+npm.cmd ci
+node scripts/verify-model.js
 ```
 
-The first command must return True, and Node should be version 24.x or newer.
-
-4. Run these two commands separately:
+Stop if verification fails. Restore the approved tracked artifact before starting. The local launcher creates a synthetic demonstration artifact if the model is missing. After successful verification run:
 
 ```powershell
-npm.cmd ci
 npm.cmd start
 ```
 
-Internet access is needed the first time to install npm packages. No Python packages or virtual environment are needed. The start command builds the React frontend, trains the bundled JavaScript demonstration model if required, creates the SQLite database and starts the Express server.
+Open [the local workspace](http://127.0.0.1:4173). The start script builds the UI and starts Express on loopback. SQLite data stays under `backend/data/` by default. Local mode needs no Turso credentials. Without a configured local `JWT_SECRET`, restarting the server invalidates existing cookies. Use a private ignored `.env` for local settings. Change the port with `$env:PORT="4180"` before starting if necessary. Stop with Ctrl+C.
 
-5. After the terminal displays **TruthLens AI ready: http://127.0.0.1:4173**, open:
+To grant local admin access, register an account you control and run `npm.cmd run admin -- your-registered-email` against the intended local database. Sign out and back in. Email ownership is not verified automatically.
 
-**http://127.0.0.1:4173**
+## Model architecture and recorded evaluation
 
-Keep the terminal open while you use the website. Stop it with Ctrl+C.
+The project identifies its corpus as the ISOT Fake and Real News Dataset. The artifact records a user-supplied Fake/True import. The metadata alone cannot authenticate the dataset version. After normalized duplicate and conflicting-label removal, 39,099 records remained, including 17,904 misleading and 21,195 reliable examples. The deterministic stratified random split allocated 29,324 to training and 9,775 to held-out evaluation.
 
-### Easier option: Windows launcher
-Double-click `START_PROJECT.bat` inside the extracted folder. It uses its own folder, installs packages if they are missing, then runs the application. If Windows warns about downloaded executable scripts, inspect the plain-text batch file first; you can use the two manual commands instead.
+The trainer fits word unigram and bigram features, sublinear term frequency, inverse document frequency and L2 normalization on training data. Class-balanced, regularized Logistic Regression drives live predictions. Multinomial Naive Bayes is evaluated for comparison.
 
-### If you have the earlier Python edition
-Extract this new JavaScript edition into a separate folder. The first edition and this one use the same default port, so stop the earlier one first. The two editions have separate local databases unless you deliberately migrate the older database. You do not need to uninstall Python.
+| Recorded held-out model | Accuracy | Macro precision | Macro recall | Macro F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic Regression | 95.09% | 95.14% | 94.97% | 95.05% |
+| Multinomial Naive Bayes | 95.96% | 95.97% | 95.89% | 95.93% |
 
-Do not run the old `npm run setup:ml` command. It is not part of the JavaScript edition.
+These are aggregate metrics from the approved artifact, available from `GET /api/model`. The two-class evaluation uses a different decision rule from live prediction. A random holdout can share publishers, topics and dates with training. These scores cannot guarantee performance on new reporting.
 
-## Features
-- Responsive React workspace, dark/light themes
-- News headline and full-article analysis
-- Restricted public HTTPS article text extraction in local mode; hosted users paste text (and may provide a source URL)
-- Potentially misleading, likely reliable and uncertain prediction categories
-- Real model scores, feature coverage, confidence explanation, source review links
-- Registration, login, authenticated user history and report download
-- Dashboard with activity and prediction distribution charts
-- Account settings and password change
-- Administrator user management and feedback review
-- Actual trainer evaluation results and confusion matrices
-- Local SQLite or hosted Turso database, no paid AI APIs
+Live confidence is the higher class score. Fewer than eight alphabetic tokens, vocabulary coverage below 35% or a leading score below 70% produces **Uncertain** before rounding. All three bundled examples can legitimately return Uncertain. Check original evidence, dates and independent sources. See [model evaluation notes](docs/MODEL_EVALUATION.md).
 
-## Architecture
+### Optional ISOT training for separate experiments
 
-```text
-Browser: React / Vite / Recharts
-            |
-            | same-origin /api endpoints
-            v
-Express / Node.js (local server OR Vercel Function)
-      |                       |
-      v                       v
-SQLite / Turso            Native JavaScript ML
-(users, sessions,         TF-IDF -> Logistic Regression
- history, feedback)       + Multinomial Naive Bayes comparison
-```
-
-No secondary ML port or Python process. The training pipeline and prediction are in `ml-model/classifier.js`; the backend directly imports the model.
-
-## Try the model
-1. Open Analyze news.
-2. Select Community update, Viral message or Short claim.
-3. Click Analyze news. Scores are generated by a trained model, not hardcoded.
-4. Sign in or create a local account, analyze again and save the result.
-5. Open Dashboard, Analysis history and Model insights.
-
-For a local administrator, create an account in the local website. In a second terminal in the same project folder, run:
-
-```powershell
-npm.cmd run admin -- your-email@example.com
-```
-
-Use your actual registered email, then sign out and sign back in. No default administrator password is included. For the separate cloud database, see the secure operator instructions in DEPLOY_VERCEL.md.
-
-### Model training and evaluation
-The automatic first-run model uses synthetic demonstration data. Re-train it using:
-
-```powershell
-npm.cmd run train
-```
-
-For a real labeled dataset, obtain a copy with appropriate permission and licensing. The CSV must contain `text,label` with labels `reliable` and `misleading`, at least ten distinct normalized examples per class. The parser supports UTF-8 BOMs, quoting, commas, CRLF, escaped quotes and multiline article text.
-
-Example:
-
-```powershell
-npm.cmd run train -- --csv "ml-model/data/my_dataset.csv"
-```
-
-Alternatively: import a dataset with `Fake.csv` and `True.csv` (each containing `text`, optionally `title`).
+Training overwrites `ml-model/artifacts/model.json`. Use a separate disposable checkout with dependencies installed and an authorized copy of the dataset. Keep the release checkout and its approved model untouched. Put `Fake.csv` and `True.csv` under `ml-model/data/isot/`. Both need a `text` column. An optional `title` is prepended. Fake maps to misleading and True to reliable. The importer accepts up to 200 MB per file and 60,000 rows combined.
 
 ```powershell
 npm.cmd run train -- --dataset-dir "ml-model/data/isot"
 ```
 
-The trainer runs wholly in Node.js. It supports up to 60,000 rows, up to 200 MB per CSV file, limits text to 15,000 characters, removes normalized exact duplicates and conflicting-label records, makes a deterministic stratified 75/25 train-test split, and fits the TF-IDF vocabulary and IDF weights only on training data. It uses unigram and bigram features, sublinear term frequency, L2 normalization, class-balanced logistic gradient descent with L2 regularization, and a multinomial naive Bayes comparison.
+Restart the experimental server to load its new artifact. Running the trainer with no dataset arguments writes a synthetic demonstration model. Neither training command belongs in a release build. A different artifact requires separate evaluation and approval before changing the release checksum.
 
-The fixed selected baseline is Logistic Regression. The test set is not used for fitting or choosing the model. Metrics include accuracy, macro precision, macro recall, macro F1 and confusion matrices. JSON artifacts are generated in `ml-model/artifacts/model.json`; stop and restart the server after training to load the new model.
-
-The 70% threshold and low-vocabulary/short-text rules make the classifier return Uncertain. Scores are not calibrated probabilities of truth; even a high score does not establish the facts. Real data is not bundled, and random holdout may overestimate generalization due to overlapping sources, events or dates. Evaluate on independent source/time-separated data for research. No automatic fact checks or retrieved evidence are claimed.
-
-### Project structure
-
-```text
-TruthLens-AI-JS/
-├── api/handler.js         # Vercel function
-├── vercel.json            # Build, SPA and API routing
-├── DEPLOY_VERCEL.md
-├── frontend/
-│   ├── index.html
-│   ├── vite.config.js
-│   └── src/
-│       ├── main.jsx
-│       └── styles.css
-├── backend/
-│   ├── vercel-routing.js
-│   ├── server.js
-│   ├── db.js
-│   ├── extract.js
-│   └── admin.js
-├── ml-model/
-│   ├── data/demo.json
-│   ├── classifier.js
-│   └── train.js
-├── scripts/start.js
-├── tests/
-│   ├── hosted.test.js
-│   ├── extract.test.js
-│   ├── api.test.js
-│   └── classifier.test.js
-├── docs/API.md
-├── .gitignore
-├── .env.example
-├── package.json
-├── package-lock.json
-├── START_PROJECT.bat
-├── PROJECT_STATUS.md
-└── README.md
-```
-
-Generated files, installed packages, local database and model artifacts are ignored by Git.
-
-## Test the project
+## Release checks and deployment
 
 ```powershell
-npm.cmd run build
-npm.cmd test
+npm.cmd run build:vercel
+node --test tests/api.test.js tests/hosted.test.js tests/extract.test.js
+git diff --check
+git status --short --untracked-files=all
 ```
 
-The tests exercise the real local Express/SQLite API, classifier, patched HTML parser, Vercel route restoration and two hosted-mode Express instances using separate libSQL SDK clients connected to the same temporary database file. Hosted-mode checks include secure cookies, shared persistence/rate limiting, ownership, login/logout, and admin behavior. No live Turso or Vercel account is required for these tests.
+These checks avoid retraining. The larger `npm.cmd test` suite includes synthetic training tests. No dedicated lint or type-check script is defined.
 
-## Troubleshooting
+Use the repository root in Vercel, Node.js 24.x, `npm ci`, `npm run build:vercel` and output directory `frontend/dist`. Configure server-only `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` and the exact HTTPS `APP_ORIGIN`. Use separate preview data and credentials. Follow the [release checklist](DEPLOY_VERCEL.md) for the model bundle, optional extraction hosts and post-deployment checks.
 
-| Problem | Solution |
-|---|---|
-| ENOENT package.json | Open the extracted folder containing package.json, or use START_PROJECT.bat. |
-| npm.ps1 disabled | Use npm.cmd instead of npm. No execution policy change is required. |
-| Node SQLite missing | Install Node.js 24 LTS. |
-| Port 4173 in use | Stop the other project with Ctrl+C, or set $env:PORT="4180" then npm.cmd start. |
-| URL extraction fails | Redirects, access restrictions, JavaScript-rendered pages or unavailable sites can prevent extraction. Paste the accessible article text instead. |
-| Python not found | You are running the old Python edition. Open the new JavaScript edition folder instead. |
-| npm audit warning | Review npm audit output. Do not blindly run npm audit fix --force. |
-| Build chunk size warning | A non-fatal warning: the local application still builds. |
+## Operational limits
 
-## Security and limitations
-
-- Local mode binds to the loopback interface and continues using local SQLite; it is not a public server.
-- Hosted mode uses HTTPS, exact allowed hosts, same-origin mutation checks, secure HttpOnly SameSite cookies, a persistent environment-provided JWT secret, bcrypt password hashes, parameterized database queries, owner/role checks, a server-side cloud database token, and database-backed per-IP rate counters. Credentials are never embedded in the frontend bundle.
-- Public automatic URL extraction is disabled to avoid running arbitrary website fetches on the hosted service. Users can paste accessible text and optionally attach a public source URL. Local extraction remains available; it uses restricted public HTTPS requests and the patched parse5 parser.
-- The app is still an educational demo, not penetration-tested or production-certified. Email ownership verification, password reset, account deletion and automated real-world fact verification are not implemented. Use a unique demo password and fictional or non-sensitive content.
-- The fresh cloud database starts empty: local SQLite accounts and history are not automatically migrated.
-- The model is trained on 48 synthetic demo examples at deployment build time. Holdout scores do not measure truth or real-world accuracy.
-
-See DEPLOY_VERCEL.md for setup, verification, limitations and troubleshooting. The live cloud credentials and deployment must be configured on your own account.
+- History returns the latest 500 personal summaries. Title and URL searches run locally. Full text requires one authorized request per uncached report, in optional cancellable groups of up to five. Large scans can encounter rate limits. Dashboard metrics based on limited records indicate their scope.
+- Hosted extraction is disabled by default. Enabling it requires approved exact hostnames and signed-in users. Redirects, private addresses, paywalls, script-rendered pages and access restrictions can prevent extraction. Paste text you are allowed to use instead.
+- Administrators can see account information and feedback. Deleting a saved analysis removes its feedback reference while retaining the message. Avoid sensitive inputs. Email verification, password recovery and self-service account deletion are unavailable.
+- Hosted plans have resource limits. Hosted-mode tests use local libSQL file transport and cannot establish live cloud connectivity. See [release status](PROJECT_STATUS.md).
