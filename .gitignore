@@ -14,3 +14,5 @@ ml-model/data/*.csv
 *.sqlite-shm
 *.sqlite-wal
 qa-output/
+.vercel/
+*.zip

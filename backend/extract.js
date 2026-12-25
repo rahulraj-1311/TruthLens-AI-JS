@@ -3,7 +3,7 @@
 import dns from 'node:dns/promises';
 import https from 'node:https';
 import ipaddr from 'ipaddr.js';
-import * as cheerio from 'cheerio';
+import {parse} from 'parse5';
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 export function parsePublicUrl(raw){
   let u;
@@ -45,15 +45,51 @@ export async function extractArticle(raw){
   });
   let title=u.hostname,text;
   if(html.type.includes('text/plain'))text=html.body;
-  else{
-    const $=cheerio.load(html.body);
-    title=($('meta[property="og:title"]').attr('content')||$('h1').first().text()||$('title').first().text()||title).trim().slice(0,180);
-    $('script,style,nav,footer,header,aside,form,noscript,iframe').remove();
-    const candidates=$('article p, main p');
-    const nodes=candidates.length?candidates:$('p');
-    text=nodes.map((i,el)=>$(el).text().replace(/\s+/g,' ').trim()).get().filter(p=>p.length>=40).join('\n\n');
-  }
+  else({title,text}=extractTextFromHtml(html.body,title));
   text=text.trim().slice(0,15000);
   if(text.length<100)throw fail('Not enough article text could be extracted. Paste the text manually.',422);
   return {title,text,url:u.href};
+}
+
+
+// Parse without executing scripts or loading remote resources. Iterative tree
+// traversal avoids recursive text extraction on deeply nested HTML.
+export function extractTextFromHtml(html,fallbackTitle='Article'){
+ const root=parse(html),ignored=new Set(['script','style','nav','footer','header','aside','form','noscript','iframe','template']);
+ const stack=[{node:root,inArticle:false}];
+ const paragraphs=[],preferred=[];
+ let og='',heading='',title='',visited=0;
+ const textOf=node=>{
+   let out='',nodes=[node],count=0;
+   while(nodes.length&&out.length<15000&&count++<50000){
+     const n=nodes.pop();
+     if(ignored.has(n.tagName))continue;
+     if(n.nodeName==='#text'){out+=n.value+' ';continue;}
+     const children=n.childNodes||[];
+     for(let i=children.length-1;i>=0;i--)nodes.push(children[i]);
+   }
+   return out.replace(/\s+/g,' ').trim();
+ };
+ while(stack.length&&visited++<150000){
+   const {node,inArticle}=stack.pop();
+   const tag=node.tagName;
+   if(ignored.has(tag))continue;
+   if(tag==='meta'&&!og){
+     const attrs=Object.fromEntries((node.attrs||[]).map(a=>[a.name,a.value]));
+     if(attrs.property?.toLowerCase()==='og:title')og=attrs.content||'';
+   }
+   if(tag==='h1'&&!heading)heading=textOf(node);
+   if(tag==='title'&&!title)title=textOf(node);
+   if(tag==='p'){
+     const content=textOf(node);
+     if(content.length>=40){
+       if(paragraphs.length<500)paragraphs.push(content);
+       if(inArticle&&preferred.length<500)preferred.push(content);
+     }
+     continue;
+   }
+   const children=node.childNodes||[],inside=inArticle||tag==='main'||tag==='article';
+   for(let i=children.length-1;i>=0;i--)stack.push({node:children[i],inArticle:inside});
+ }
+ return {title:(og||heading||title||fallbackTitle).trim().slice(0,180),text:(preferred.length?preferred:paragraphs).join('\n\n').slice(0,15000)};
 }

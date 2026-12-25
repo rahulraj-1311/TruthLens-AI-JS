@@ -7,5 +7,6 @@ if(!existsSync(MODEL_FILE)){
   saveModel(model);
   console.log('Demo model ready. No Python or external AI API is required.');
 }
-process.env.JWT_SECRET=randomBytes(48).toString('hex');
-await import('../backend/server.js');
+process.env.JWT_SECRET ||= randomBytes(48).toString('hex');
+const {startLocal}=await import('../backend/server.js');
+startLocal();

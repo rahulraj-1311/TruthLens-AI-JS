@@ -2,33 +2,87 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createClient} from '@libsql/client/web';
+
 const defaultPath=fileURLToPath(new URL('./data/truthlens.sqlite',import.meta.url));
-const dbPath=process.env.TRUTHLENS_DB||defaultPath;
-mkdirSync(path.dirname(dbPath),{recursive:true});
-export const db=new DatabaseSync(dbPath);
-db.exec(`
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
-CREATE TABLE IF NOT EXISTS users (
+const schema=[
+`CREATE TABLE IF NOT EXISTS users (
  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
  password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user','admin')),
  active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE TABLE IF NOT EXISTS sessions (
+)`,
+`CREATE TABLE IF NOT EXISTS sessions (
  id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS analyses (
+)`,
+`CREATE TABLE IF NOT EXISTS analyses (
  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  title TEXT NOT NULL, text TEXT NOT NULL, source_url TEXT, label TEXT NOT NULL,
  confidence REAL NOT NULL, details TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE TABLE IF NOT EXISTS feedback (
+)`,
+`CREATE TABLE IF NOT EXISTS feedback (
  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  analysis_id INTEGER REFERENCES analyses(id) ON DELETE SET NULL,
  message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','reviewed')),
  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS analysis_user ON analyses(user_id,created_at);
-CREATE INDEX IF NOT EXISTS session_user ON sessions(user_id);
-`);
+)`,
+'CREATE INDEX IF NOT EXISTS analysis_user ON analyses(user_id,created_at)',
+'CREATE INDEX IF NOT EXISTS session_user ON sessions(user_id)',
+'CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at)',
+`CREATE TABLE IF NOT EXISTS rate_limits (
+ key TEXT PRIMARY KEY, expires_at INTEGER NOT NULL, hits INTEGER NOT NULL
+)`,
+'CREATE INDEX IF NOT EXISTS rate_limit_expiry ON rate_limits(expires_at)'
+];
+
+export function createDatabase({hosted=false,client:injectedClient,filename=process.env.TRUTHLENS_DB||defaultPath}={}){
+ if(!hosted){
+   if(filename!==':memory:')mkdirSync(path.dirname(filename),{recursive:true});
+   const raw=new DatabaseSync(filename);
+   raw.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
+   raw.exec(schema.join(';\n')+';');
+   const execute=(sql,args=[])=>{
+     const stmt=raw.prepare(sql);
+     // All data queries use SELECT or explicit RETURNING. Mutations report changes.
+     if(/^\s*(SELECT|PRAGMA|WITH)\b/i.test(sql)||/\bRETURNING\b/i.test(sql))return {rows:stmt.all(...args),rowsAffected:0};
+     const result=stmt.run(...args);
+     return {rows:[],rowsAffected:Number(result.changes),lastInsertRowid:Number(result.lastInsertRowid)};
+   };
+   return {
+     kind:'sqlite',
+     async ready(){},
+     async execute(sql,args=[]){return execute(sql,args)},
+     async batch(stmts){
+       raw.exec('BEGIN IMMEDIATE');
+       try{const results=stmts.map(s=>execute(s.sql,s.args||[]));raw.exec('COMMIT');return results;}
+       catch(e){raw.exec('ROLLBACK');throw e;}
+     },
+     close(){raw.close()}
+   };
+ }
+ let client=injectedClient;
+ if(!client){
+   const rawUrl=process.env.TURSO_DATABASE_URL?.trim();
+   const authToken=process.env.TURSO_AUTH_TOKEN?.trim();
+   if(!rawUrl||!authToken)throw new Error('Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN on the server.');
+   const url=new URL(rawUrl.replace(/^libsql:\/\//i,'https://'));
+   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw new Error('TURSO_DATABASE_URL must be a libsql:// or HTTPS database endpoint.');
+   // Use the HTTP-compatible SDK, not a local filesystem replica, on Vercel.
+   client=createClient({url:url.toString(),authToken,intMode:'number'});
+ }
+ // Reuse warm function initialization. If initialization fails, allow the next
+ // request to retry instead of caching a rejected promise permanently.
+ let readyPromise;
+ const ready=()=>readyPromise??=(async()=>{
+   await client.batch(schema,'write');
+ })().catch(err=>{readyPromise=undefined;throw err});
+ const normalize=r=>({rows:r.rows.map(row=>({...row})),rowsAffected:r.rowsAffected,lastInsertRowid:r.lastInsertRowid==null?undefined:Number(r.lastInsertRowid)});
+ return {
+   kind:'turso',
+   ready,
+   async execute(sql,args=[]){await ready();return normalize(await client.execute({sql,args}));},
+   async batch(stmts){await ready();return (await client.batch(stmts,'write')).map(normalize);},
+   close(){client.close()}
+ };
+}
+
 export const userPublic=u=>({id:u.id,name:u.name,email:u.email,role:u.role,created_at:u.created_at});

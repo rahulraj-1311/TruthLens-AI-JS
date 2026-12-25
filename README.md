@@ -1,9 +1,13 @@
-# TruthLens AI — JavaScript Edition
-**Think before you trust.** A local full-stack AI news analysis and evidence-review project.
+# TruthLens AI — JavaScript Edition (Local + Vercel)
+**Think before you trust.** A full-stack AI news analysis and evidence-review project for local development or a hosted educational demo.
 
-Every application component, including the machine learning model and training pipeline, is written in **JavaScript**. The React frontend uses JSX, and SQLite is accessed via the built-in Node.js SQLite module. There is no Python, Flask, MongoDB server, API key, or paid service required.
+Every application component, including the machine learning model and training pipeline, is written in **JavaScript**. The React frontend uses JSX, and Local storage uses the built-in Node.js SQLite module. The Vercel deployment instead uses Turso Cloud through the libSQL JavaScript SDK. No Python, Flask, or paid AI API is required. Local mode needs no accounts with cloud providers. Cloud mode requires a Turso database and server-only credentials.
 
 > Educational prototype: the bundled 48 synthetic examples demonstrate the software, not real-world factual accuracy. TruthLens classifies language patterns rather than verifying facts.
+
+## Deploy the complete application to Vercel
+
+See **[DEPLOY_VERCEL.md](DEPLOY_VERCEL.md)** for the exact steps. The root `vercel.json` builds the frontend into `frontend/dist`, routes API requests to a Node function, and includes the trained synthetic demonstration model. Connect Turso Cloud and set the required environment variables before redeploying. Your existing production URL can remain unchanged.
 
 ## Run on Windows in VS Code (two commands)
 
@@ -47,7 +51,7 @@ Do not run the old `npm run setup:ml` command. It is not part of the JavaScript 
 ## Features
 - Responsive React workspace, dark/light themes
 - News headline and full-article analysis
-- Restricted public HTTPS article text extraction
+- Restricted public HTTPS article text extraction in local mode; hosted users paste text (and may provide a source URL)
 - Potentially misleading, likely reliable and uncertain prediction categories
 - Real model scores, feature coverage, confidence explanation, source review links
 - Registration, login, authenticated user history and report download
@@ -55,7 +59,7 @@ Do not run the old `npm run setup:ml` command. It is not part of the JavaScript 
 - Account settings and password change
 - Administrator user management and feedback review
 - Actual trainer evaluation results and confusion matrices
-- Local storage, no paid AI APIs
+- Local SQLite or hosted Turso database, no paid AI APIs
 
 ## Architecture
 
@@ -64,10 +68,10 @@ Browser: React / Vite / Recharts
             |
             | same-origin /api endpoints
             v
-Express / Node.js (single local server, port 4173)
+Express / Node.js (local server OR Vercel Function)
       |                       |
       v                       v
-Node SQLite database      Native JavaScript ML
+SQLite / Turso            Native JavaScript ML
 (users, sessions,         TF-IDF -> Logistic Regression
  history, feedback)       + Multinomial Naive Bayes comparison
 ```
@@ -81,13 +85,13 @@ No secondary ML port or Python process. The training pipeline and prediction are
 4. Sign in or create a local account, analyze again and save the result.
 5. Open Dashboard, Analysis history and Model insights.
 
-To enable an administrator, create an account using the website. In a second terminal in the same project folder, run:
+For a local administrator, create an account in the local website. In a second terminal in the same project folder, run:
 
 ```powershell
 npm.cmd run admin -- your-email@example.com
 ```
 
-Use your actual registered email, then sign out and sign back in. No default administrator password is included.
+Use your actual registered email, then sign out and sign back in. No default administrator password is included. For the separate cloud database, see the secure operator instructions in DEPLOY_VERCEL.md.
 
 ### Model training and evaluation
 The automatic first-run model uses synthetic demonstration data. Re-train it using:
@@ -120,6 +124,9 @@ The 70% threshold and low-vocabulary/short-text rules make the classifier return
 
 ```text
 TruthLens-AI-JS/
+├── api/handler.js         # Vercel function
+├── vercel.json            # Build, SPA and API routing
+├── DEPLOY_VERCEL.md
 ├── frontend/
 │   ├── index.html
 │   ├── vite.config.js
@@ -127,6 +134,7 @@ TruthLens-AI-JS/
 │       ├── main.jsx
 │       └── styles.css
 ├── backend/
+│   ├── vercel-routing.js
 │   ├── server.js
 │   ├── db.js
 │   ├── extract.js
@@ -137,6 +145,8 @@ TruthLens-AI-JS/
 │   └── train.js
 ├── scripts/start.js
 ├── tests/
+│   ├── hosted.test.js
+│   ├── extract.test.js
 │   ├── api.test.js
 │   └── classifier.test.js
 ├── docs/API.md
@@ -158,7 +168,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-The tests use a temporary SQLite database and test port 4197 for the real API flow. They cover deterministic model training, CSV parsing, normalized deduplication, model save/load, short and unfamiliar text, registration, access control, history, logout, admin functionality and basic extraction restrictions.
+The tests exercise the real local Express/SQLite API, classifier, patched HTML parser, Vercel route restoration and two hosted-mode Express instances using separate libSQL SDK clients connected to the same temporary database file. Hosted-mode checks include secure cookies, shared persistence/rate limiting, ownership, login/logout, and admin behavior. No live Turso or Vercel account is required for these tests.
 
 ## Troubleshooting
 
@@ -174,8 +184,12 @@ The tests use a temporary SQLite database and test port 4197 for the real API fl
 | Build chunk size warning | A non-fatal warning: the local application still builds. |
 
 ## Security and limitations
-The app runs only on 127.0.0.1 and uses HTTP for loopback. It includes prepared SQL statements, bcrypt password hashes, HttpOnly SameSite cookies, JWT sessions, rate limiting, security headers, role and owner checks, plus restricted HTTPS extraction with validated public DNS addresses and pinned connections. It is not production-hardened or penetration-tested. URL extraction was tested for prohibited URLs, not for successful downloads from a wide range of news sites. Do not expose the app directly to the internet. Account recovery, email verification and live evidence retrieval are not implemented.
 
-The source contains no paid API requirement. Development, local training and local use do not require another subscription.
+- Local mode binds to the loopback interface and continues using local SQLite; it is not a public server.
+- Hosted mode uses HTTPS, exact allowed hosts, same-origin mutation checks, secure HttpOnly SameSite cookies, a persistent environment-provided JWT secret, bcrypt password hashes, parameterized database queries, owner/role checks, a server-side cloud database token, and database-backed per-IP rate counters. Credentials are never embedded in the frontend bundle.
+- Public automatic URL extraction is disabled to avoid running arbitrary website fetches on the hosted service. Users can paste accessible text and optionally attach a public source URL. Local extraction remains available; it uses restricted public HTTPS requests and the patched parse5 parser.
+- The app is still an educational demo, not penetration-tested or production-certified. Email ownership verification, password reset, account deletion and automated real-world fact verification are not implemented. Use a unique demo password and fictional or non-sensitive content.
+- The fresh cloud database starts empty: local SQLite accounts and history are not automatically migrated.
+- The model is trained on 48 synthetic demo examples at deployment build time. Holdout scores do not measure truth or real-world accuracy.
 
-QA: dependency installation, frontend build, all 11 Node test checks and real Chromium user workflow passed in a Linux test environment. The Windows commands and launcher are provided but were not executed on Windows.
+See DEPLOY_VERCEL.md for setup, verification, limitations and troubleshooting. The live cloud credentials and deployment must be configured on your own account.
