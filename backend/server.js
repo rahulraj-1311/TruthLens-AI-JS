@@ -58,7 +58,18 @@ export function createApp({hosted=false,port=Number(process.env.PORT||4173),secr
  const app=express();
  app.disable('x-powered-by');
  const dist=fileURLToPath(new URL('../frontend/dist',import.meta.url));
- const deployment={mode:hosted?'hosted':'local',storage:hosted?'Turso Cloud':'SQLite',extraction:!hosted};
+ const allowedExtractionHosts = new Set(
+  (process.env.EXTRACTION_HOSTS || '')
+    .split(',')
+    .map(host => host.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+const deployment = {
+  mode: hosted ? 'hosted' : 'local',
+  storage: hosted ? 'Turso Cloud' : 'SQLite',
+  extraction: !hosted || allowedExtractionHosts.size > 0
+};
  const get=async(sql,...args)=>(await db.execute(sql,args)).rows[0];
  const all=async(sql,...args)=>(await db.execute(sql,args)).rows;
  const run=(sql,...args)=>db.execute(sql,args);
@@ -183,10 +194,23 @@ export function createApp({hosted=false,port=Number(process.env.PORT||4173),secr
    res.json({user:await login(res,req.user)});
  });
  app.get('/api/model',(req,res)=>res.json({...trainedModel.metrics,deployment}));
- app.post('/api/extract',extractLimit,async(req,res)=>{
-   if(hosted)throw fail('Automatic website fetching is disabled in the public demo. Copy the article text into the text box instead.',403);
-   res.json(await extractArticle(str(req.body?.url,2048)));
- });
+ app.post('/api/extract', extractLimit, async (req, res) => {
+  if (!deployment.extraction) {
+    throw fail('URL extraction is disabled.', 403);
+  }
+
+  if (hosted && !req.user) {
+    throw fail('Sign in to extract articles.', 401);
+  }
+
+  const url = parsePublicUrl(str(req.body?.url, 2048));
+
+  if (hosted && !allowedExtractionHosts.has(url.hostname)) {
+    throw fail('This website is not supported. Paste the article text manually.', 403);
+  }
+
+  res.json(await extractArticle(url.href));
+});
  app.post('/api/analyze',analyzeLimit,async(req,res)=>{
    const body=req.body||{};
    const text=str(body.text,15000,20);
