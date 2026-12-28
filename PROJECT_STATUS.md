@@ -1,20 +1,36 @@
-# Midnight Intelligence release candidate
+# Motion Edition release verification
 
-Local quality audit completed. Pending approval for an isolated preview. The redesigned release has not been verified on Vercel or against live Turso Cloud. Follow [the release checklist](DEPLOY_VERCEL.md).
+[Production website](https://truthlens-ai-js.vercel.app/) · [Released source](https://github.com/rahulraj-1311/TruthLens-AI-JS/commit/1e3984c7596a76e94140180355966dd5bc0e7454) · [Operations](DEPLOY_VERCEL.md)
 
-## Verification scope
+**Released and verified on the public domain.** GitHub `main` and `motion-intelligence` both resolved to `1e3984c7596a76e94140180355966dd5bc0e7454` at the documentation review. Vercel reported one READY Git-sourced Production deployment for this revision. The protected Preview and Production builds used separate environments.
 
-- The Windows audit machine ran Node.js 26.15.1 with existing dependencies. Repeat a clean install and build on the project’s declared Node.js 24.x before promotion.
-- `npm.cmd run build:vercel` passed, including the approved SHA-256 check. Vite reported no large-chunk warning. The main JavaScript bundle was 300.88 kB and the largest shared chart chunk was 418.48 kB. The latter is loaded on analytics routes. All five public assets matched the output byte for byte. The static output contained no raw CSV, SQLite, model or environment files.
-- `node --test tests/api.test.js tests/hosted.test.js tests/extract.test.js` passed all 17 checks reported by Node. This matches the preceding milestone. The historical full suite included three additional classifier tests. That file was excluded because it invokes training. No held-out data was opened.
-- The hosted test used two instances and the SDK’s local file transport. Windows reported deferred temporary database cleanup after client close and retries. A lock or access error persisted long enough to exhaust the retries. The exact owner was not established.
-- Headless Chrome and Edge each completed 110 layout combinations across the 11 requested screens at 320, 390, 768, 1024 and 1440 pixels. Dark mode used normal motion and light mode requested reduced motion. Automated checks included page overflow, headings, labels, image loads and chart width. Screenshots were spot-checked separately. Both browsers share Chromium. Firefox, Safari, real touch devices and screen reader testing remain open.
-- Temporary accounts and databases covered authentication, account changes, administrator denial and feedback review, analysis, dashboard states, mobile navigation, archive filters, report reload and deletion. The three existing sample scores and labels matched API responses. See [evaluation notes](docs/MODEL_EVALUATION.md). Extraction verification covered the HTML fixture, invalid input and hosted restrictions. No live publisher fetch was verified.
+## What was tested
 
-## Operational decisions
+| Environment | Evidence | Scope |
+| --- | --- | --- |
+| Local SQLite and file-backed libSQL | 47 passing API, hosted-configuration and Preview guard checks in Phase 9C.1. Browser checks in Chrome, Edge, Firefox and Windows WebKit. | Session timeouts, expired database sessions, retry, draft retention and identity changes. Test fixtures cannot establish live connectivity. |
+| Protected Preview | Synthetic registration, sign-in and sign-out, saved analysis, dashboard, history, feedback, cookie attributes and cross-account denial. Chrome verified the delayed session fix. Chrome, Edge, Firefox and Windows WebKit verified profile refresh and recovery from interrupted page loads. | Preview identity was verified before functional testing. The original full review and targeted retest used separate test runs. Browser cookie expiry and revoked sessions were exercised. The full eight-hour hosted lifetime was not waited out. |
+| Production | Health reported ready Turso Cloud storage and a trained model. All 14 generated assets matched the reviewed build. Live model metrics matched the artifact. Chrome desktop at 1440 × 970 and Edge touch emulation at 390 × 844 exercised public navigation and visuals. | Public GET and HEAD requests only. Routine initialization and rate-limit accounting were permitted. No customer session, account creation, analysis submission or feedback submission was used for these checks. |
 
-The API returns at most 500 recent history summaries. Search needs one request per previously unloaded full article. The archive now reuses opened report text in memory, fetches up to five texts per explicit scan and cancels pending work when stopped, filtered or unmounted. Server pagination and indexed full-text search would require separate API work.
+Public checks observed both Aurora themes, the five-stage journey, metric selection, draft retention, focusable navigation and protected-route redirects. Desktop checks recorded canvas updates for the sphere, lens, journey, shield, core, file stack and conversation scenes. The sign-in screens for protected destinations supplied the latter artwork. Authenticated dashboard and archive behavior was tested in Preview.
 
-The project has no lint or type-check scripts. Vite compilation and runtime checks do not substitute for these. No additional packages were installed. Keep the existing server-side extraction restrictions, authentication, rate limits and model thresholds intact.
+Anonymous History, Dashboard and Admin requests returned 401. An unknown API route returned a minimal 404. The model, environment and server-source paths tested returned 404. The HTML response included a content security policy and MIME sniffing protection. Production tests did not induce server faults.
 
-A build checksum check cannot prove function packaging. Require non-demo status and the expected evaluation metadata from the deployed preview before considering production promotion.
+## Two release blockers resolved
+
+- A delayed session lookup previously allowed a returning member to submit as a guest. The editor now permits typing while waiting for identity and requires a confirmed save choice before submission. The protected retest produced exactly one saved report from one explicit submission.
+- An interrupted lazy import previously left an empty application. The shell now shows recovery actions. Chrome and Edge recovered in place. Firefox and Windows WebKit retained the failed module and recovered in a new tab. Returning to the original editor preserved the unsaved draft.
+
+## Performance evidence
+
+During the [Phase 8 comparison](docs/PHASE_8.md), total JavaScript across gzip-compressed chunks fell 47.2% and the Dashboard chunk fell 96.3%. These are separate build comparisons, not page-load speed measurements. Phase 9C.1 measured 21,646 gzip bytes of CSS across the final assets. The release retained responsive, focus and animation rules despite exceeding the 21,000-byte target.
+
+[Earlier motion measurements](docs/MOTION.md) and [accessibility sampling](docs/PHASE_8_1.md) describe specific builds. Simulated classifications were used to exercise rare visual states. They are excluded from the [model results](docs/MODEL_EVALUATION.md).
+
+## Outstanding verification
+
+- **Physical Android and iPhone** — test typing with the keyboard open, touch targets, orientation, long scrolling, backgrounding and resume.
+- **Safari on macOS and iOS** — check glass contrast, transitions, Back and Forward, interrupted imports and reduced motion. Windows WebKit does not establish Safari behavior.
+- **VoiceOver or NVDA** — check the skip link, input labels, validation, loading and recovery messages, confidence announcements, keyboard charts and dialog focus return. Automated checks do not establish accessibility conformance.
+- **Database recovery** — a separate local SQLite export passed read-only integrity, foreign-key and expected-schema checks. The server snapshot time and an actual restore rehearsal remain unverified. No database was restored.
+- **Generalization** — the documented evaluation used a stratified random holdout. Neither independent-source performance nor factual accuracy has been established.

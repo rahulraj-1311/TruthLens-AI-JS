@@ -1,6 +1,8 @@
 # Phase 7 · Authentication, account and support
 
-[Open the local screenshot comparison](../qa-output/phase7/index.html) · [Motion notes](MOTION.md)
+[Motion notes](MOTION.md) · [Released version](../PROJECT_STATUS.md)
+
+This report describes the Phase 7 build. The original screenshot comparison remains in the local QA archive.
 
 ## What changed
 
@@ -28,7 +30,7 @@ The sign-in paths from Dashboard, History and Feedback retain their approved art
 
 The shared entry measured 99.13 kB gzip. The lazy renderer measured 8.18 kB, Account 3.78 kB and Support 4.69 kB. Combined compressed CSS across all chunks was 25,440 bytes, above the proposed 21 kB budget.
 
-[Raw animation samples](../qa-output/phase7/performance.json) record browser animation callbacks and actual canvas draws separately. The following rates use canvas draws over two seconds after the route settled. A separate Midnight run timed the callback drawing the artwork with the cursor over it. Callback time excludes later GPU compositing.
+Local animation samples in `qa-output/phase7/performance.json` record browser animation callbacks and actual canvas draws separately. The following rates use canvas draws over two seconds after the route settled. A separate Midnight run timed the callback drawing the artwork with the cursor over it. Callback time excludes later GPU compositing.
 
 | Desktop route and sample theme | Draws per second | Median callback | 95th percentile | Maximum |
 | --- | ---: | ---: | ---: | ---: |

@@ -1,10 +1,10 @@
 # Phase 5.1 visual review
 
-The changes are local and uncommitted on `motion-intelligence`. The production build is served on [Analysis](http://127.0.0.1:4174/), [Dashboard](http://127.0.0.1:4174/dashboard) and [How it works](http://127.0.0.1:4174/about). Port 4173 was already occupied. Port 4174 uses its own in-memory SQLite database. Register a temporary account there to see the protected dashboard. Its contents disappear when the preview process exits.
+This historical review used an isolated, in-memory SQLite preview on port 4174. Its temporary accounts disappeared when the preview stopped. See [release status](../PROJECT_STATUS.md) for the deployed version.
 
 ## Visual inventory
 
-Open the [local screenshot gallery](../qa-output/phase51/index.html) to compare the three pages. The gallery and test evidence live in the ignored `qa-output/phase51/` directory.
+The local screenshot gallery compared the three pages. The gallery and test evidence live in the ignored `qa-output/phase51/` directory.
 
 | Viewport | Aurora theme | Input and motion |
 | --- | --- | --- |
@@ -76,4 +76,4 @@ Archive FPS measures page frame callbacks during preview toggles. The decorative
 
 New application files are `frontend/src/Sculpture.jsx` and `frontend/src/sculptures.js`. Integration edits are in `frontend/src/useMotionActive.js`, `Dashboard.jsx`, `dashboard.css`, `Workspace.jsx`, `workspace.css`, `HowItWorks.jsx` and `how-it-works.css` in that same directory. This report is `docs/PHASE_5_1.md`. Prior uncommitted work remains in place.
 
-Ignored local helpers under `qa-output/` include `check51.mjs`, `functional51.mjs`, `final51.mjs`, `fit51.mjs`, `articles51.mjs`, `regression51.mjs`, the in-memory test copies, `build-perf51.mjs`, `perf51.mjs` and `serve51.mjs`. Raw evidence includes [build output](../qa-output/phase51/build.txt), [regression output](../qa-output/phase51/regression.txt), [interaction checks](../qa-output/phase51/interactions.json) and [performance samples](../qa-output/phase51/perf.jsonl).
+Ignored local helpers under `qa-output/` include `check51.mjs`, `functional51.mjs`, `final51.mjs`, `fit51.mjs`, `articles51.mjs`, `regression51.mjs`, the in-memory test copies, `build-perf51.mjs`, `perf51.mjs` and `serve51.mjs`. Raw evidence includes build output (`build.txt`), regression output (`regression.txt`), interaction checks (`interactions.json`) and performance samples (`perf.jsonl`).

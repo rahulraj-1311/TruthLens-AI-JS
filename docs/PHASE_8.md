@@ -1,6 +1,6 @@
 # Phase 8 · Performance, stability and quality assurance
 
-**Ready for local visual review. Hold production sign-off.** The preview at [localhost:4174](http://localhost:4174/) uses the current production build and an isolated in-memory SQLite database. Accounts and reports disappear when this process ends. The [local evidence gallery](../qa-output/phase8/index.html) includes both Aurora themes, before and after captures, and clearly marked UI fixtures.
+This historical comparison used a local build with isolated in-memory SQLite. The local evidence gallery included both themes, paired screenshots and clearly marked UI fixtures. For the subsequent production release, see [release verification](../PROJECT_STATUS.md).
 
 Work stayed on `motion-intelligence`. The comparison uses the uncommitted Phase 7 source and build saved before optimization. Phase 8 retained the Aurora artwork, Liquid Glass surfaces, keyboard and motion controls, the five-stage journey, account flows and disclosures. No production connection, deployment or model training was performed.
 
@@ -32,7 +32,7 @@ CSS gzip fell 15.0%, leaving **616 bytes above the 21 kB target**. Raw CSS grew 
 
 ### Interaction measurements
 
-The [paired measurements](../qa-output/phase8/comparison.json) use local headless Chrome 159, 12 real saved reports, Midnight at 1440 × 1050 and emulated touch Pearl at 390 × 844. Each build and width used ten alternating chart switches, one refresh, five first preview open/close cycles and five cached cycles. Values show before → after in milliseconds. Task time is median accumulated browser main-thread work across the entire observation window, including ongoing motion, automation and a 490 ms settling period. It cannot measure click-to-response latency. The long-task column counts tasks at least 50 ms.
+The paired measurements use local headless Chrome 159, 12 real saved reports, Midnight at 1440 × 1050 and emulated touch Pearl at 390 × 844. Each build and width used ten alternating chart switches, one refresh, five first preview open/close cycles and five cached cycles. Values show before → after in milliseconds. Task time is median accumulated browser main-thread work across the entire observation window, including ongoing motion, automation and a 490 ms settling period. It cannot measure click-to-response latency. The long-task column counts tasks at least 50 ms.
 
 | Width and action | Task time | Long tasks | p95 frame interval | p95 canvas callback |
 | --- | ---: | ---: | ---: | ---: |
@@ -66,7 +66,7 @@ Five fresh browser contexts per width and build produced the same result within 
 
 ## 8C · Prediction investigation
 
-**The repeated Uncertain labels were expected for these inputs.** The predictor at `1461198`, the current direct predictor, the local analysis API, the analyzer and saved reports agreed on all 15 [documented inputs](../qa-output/phase8/predictions.json). Checks covered label, confidence, both scores, reasons, vocabulary coverage and dial position. The original 12 also matched the earlier investigation and averaged 53.4% confidence. History and Dashboard counts agreed. All three built-in journey examples returned the corresponding real results without saving additional reports.
+**The repeated Uncertain labels were expected for these inputs.** The predictor at `1461198`, the current direct predictor, the local analysis API, the analyzer and saved reports agreed on all 15 documented inputs. Checks covered label, confidence, both scores, reasons, vocabulary coverage and dial position. The original 12 also matched the earlier investigation and averaged 53.4% confidence. History and Dashboard counts agreed. All three built-in journey examples returned the corresponding real results without saving additional reports.
 
 The leading class scores ranged from 51.0% to 59.9%. All were below the live 70% threshold before rounding. Short claim also had only six alphabetic tokens. The constructed vocabulary check had zero coverage. Reservoir notice scored 53.3% with 85.7% coverage and Independent appeal scored 52.1% with full coverage. The binary evaluation uses a 0.5 cutoff. The live predictor also checks input length and vocabulary coverage. See [model evaluation](MODEL_EVALUATION.md). These examples do not estimate general accuracy. No held-out labels were consulted.
 
@@ -131,12 +131,12 @@ The following inventory compares the saved Phase 7 working tree to the current s
 
 Local QA scripts and isolated tools are in ignored `qa-output/`. Measurements, browser records, local inputs, the baseline source snapshot and the gallery are in `qa-output/phase8/`. Relevant scripts include `bench8.mjs`, `summarize8.mjs`, `matrix8.mjs`, `critical8.mjs`, `lazy8.mjs`, `motion8.mjs`, `finish8.mjs`, `heap8.mjs`, `ml8.mjs`, `fixtures8.mjs`, `flows8.mjs`, `extract8.mjs` and `feedback8.mjs`. The existing `navigation6.mjs` and `auth7.mjs` checks were reused. For WebKit, consult `fixed.json` and `flows.json` for final results. The generated build and test evidence are separate from application source.
 
-### Remaining review
+### Outstanding items at the Phase 8 checkpoint
 
 1. Review the local build visually, especially the SVG charts, archive transitions and glass readability. On real iOS Safari and Android hardware check touch, orientation, reduced motion, scrolling and sustained frame timing.
 2. With VoiceOver or NVDA check navigation announcements, focus order, validation messages, chart alternatives and dialogs. Manually inspect text over glass and controls flagged as inconclusive by axe.
 3. Treat the CSS overage, initial secondary-page stylesheet cost and occasional desktop long tasks as remaining performance risks. Recheck with representative hardware and network conditions before release.
 4. If naturally occurring confident results become available, verify the mixed chart and illumination with genuine data. Keep model thresholds and evaluation data unchanged.
-5. A future authorized hosted review must verify database isolation separately. The existing Preview guard recognizes `midnight-intelligence` or missing branch metadata and does not cover the named `motion-intelligence` branch. Production data, real external publishers and live deployment behavior were not tested here.
+5. At this checkpoint, the Preview guard covered `midnight-intelligence` and missing branch metadata. Phase 9B.1 added `motion-intelligence` before the protected deployment. See the [current isolation procedure](../DEPLOY_VERCEL.md#keep-preview-isolated). Production data, real external publishers and live deployment behavior were outside the Phase 8 test scope.
 
-Stop at Phase 8 for visual approval. No commit, push, merge or deployment was made.
+Phase 8 ended with local visual review. The subsequent release is recorded in [project status](../PROJECT_STATUS.md).

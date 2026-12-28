@@ -1,12 +1,14 @@
 # Midnight Intelligence motion
 
+For the released Motion Edition, see [the rendering architecture](ARCHITECTURE.md#rendering-motion-with-canvas-2d) and [production verification](../PROJECT_STATUS.md). The sections below preserve development measurements for their original builds.
+
 ## Phase 8 verification
 
-The [Phase 8 report](PHASE_8.md) records the latest performance, accessibility, browser and model checks. Earlier measurements below are historical. The Dashboard now uses SVG with keyboard details and a data table. Archive previews animate clips and neighboring row transforms. Keep the analyzer stylesheet independent of the shared lazy page styles.
+The [Phase 8 report](PHASE_8.md) records the Phase 8 performance, accessibility, browser and model checks. Earlier measurements below are historical. The Dashboard now uses SVG with keyboard details and a data table. Archive previews animate clips and neighboring row transforms. Keep the analyzer stylesheet independent of the shared lazy page styles.
 
 The final paired Chrome samples recorded 21,616 bytes of gzip CSS and 139,949 bytes of gzip JavaScript across all chunks. Chart switching produced one long task in 20 switches, down from 20. Desktop refresh and first preview each produced one 53 ms task. Mobile Privacy shift fell from 0.12097 to zero in five loads. Desktop shift fell to 0.00022.
 
-The Windows WebKit port uses the CSS route entrance because native page snapshots crashed during navigation. The slow-chunk check preserved the visible analyzer. The rapid navigation suite found no stale walkthrough draws or remaining walkthrough observers. The eight sampled scenes suspended offscreen, on pause, on simulated document hiding and with reduced motion. The four-engine workflows passed. Physical Safari, phone hardware, assistive technology and confident real predictions remain open.
+The Windows WebKit port uses the CSS route entrance because native page snapshots crashed during navigation. The slow-chunk check preserved the visible analyzer. The rapid navigation suite found no stale walkthrough draws or remaining walkthrough observers. The eight sampled scenes suspended offscreen, on pause, on simulated document hiding and with reduced motion. Workflows passed in Chrome, Edge, Firefox and Windows WebKit. Chrome and Edge share the Chromium engine. Physical Safari, phone hardware, assistive technology and confident real predictions remain open.
 
 ## Phase 1 audit
 
@@ -60,7 +62,7 @@ The final non-training regression run passed 32 checks with isolated in-memory A
 
 Both protected routes previously displayed the shared sign-in image `/camera.jpg` for guests. The sign-in panel now uses the validated destination to select the core or the digital archive. The corresponding signed-in headers use the same two scenes. The original photos remain in place. The mobile core now uses the simplified animation budget of up to 30 FPS. Both scenes honor pause, reduced motion and offscreen suspension.
 
-Chrome verified changing frames, paused stills, offscreen suspension and resumption, 320 px reduced motion, dashboard chart switching and archive previews. The [local gallery](../qa-output/phase52/index.html) contains 16 before/after pairs and two canvas recordings. The production build passed with a 99.13 kB gzip entry and 6.20 kB lazy renderer. Both localhost servers matched the build. All 32 non-training regression checks and the model checksum passed.
+Chrome verified changing frames, paused stills, offscreen suspension and resumption, 320 px reduced motion, dashboard chart switching and archive previews. The local gallery in `qa-output/phase52/index.html` contains 16 before/after pairs and two canvas recordings. The production build passed with a 99.13 kB gzip entry and 6.20 kB lazy renderer. Both localhost servers matched the build. All 32 non-training regression checks and the model checksum passed.
 
 ## Release boundary
 
