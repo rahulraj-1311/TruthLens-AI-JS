@@ -63,7 +63,7 @@ export function createDatabase({hosted=false,client:injectedClient,filename=proc
  let client=injectedClient;
  const {VERCEL_ENV,VERCEL_GIT_COMMIT_REF:branch}=process.env;
  const guarded=(VERCEL_ENV==='preview'&&!branch)||
-   (branch==='midnight-intelligence'&&VERCEL_ENV!=='production');
+   (VERCEL_ENV!=='production'&&['midnight-intelligence','motion-intelligence'].includes(branch));
  const rawUrl=process.env.TURSO_DATABASE_URL?.trim();
  const authToken=process.env.TURSO_AUTH_TOKEN?.trim();
  let verified=false;
