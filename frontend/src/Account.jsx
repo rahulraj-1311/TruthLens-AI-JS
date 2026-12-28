@@ -61,7 +61,7 @@ function Field({name, id = name, label, icon: Icon, autoComplete, initial, error
 }
 
 function AccountForm({action, api, app, destination}) {
-  const {user, setUser, setExpired, toast, accountBusy, setAccountBusy} = app;
+  const {user, setUser, toast, accountBusy, setAccountBusy} = app;
   const [errors, setErrors] = useState({});
   const [problem, setProblem] = useState('');
   const [success, setSuccess] = useState(false);
@@ -101,7 +101,6 @@ function AccountForm({action, api, app, destination}) {
       if (!response.user) throw new Error('Unable to confirm this change. Please try again.');
       setUser(response.user);
       if (signingIn || registering) {
-        setExpired(false);
         toast(confirmation);
         navigate(destination, {replace: true});
       } else {

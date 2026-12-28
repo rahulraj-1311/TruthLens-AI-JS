@@ -100,6 +100,7 @@ export default function Shell({children, user, ready, logout, accountBusy, theme
   const drawer = useRef(null);
   const main = useRef(null);
   const lastLocation = useRef(location.key);
+  const [slowPage, setSlowPage] = useState(false);
   const [compact, setCompact] = useState(() => localStorage.getItem('truthlens-compact') === 'true');
   const [paused, setPaused] = useState(() => localStorage.getItem('truthlens-motion') === 'paused');
   const motionLabel = paused ? 'Play ambient motion' : 'Pause ambient motion';
@@ -114,12 +115,25 @@ export default function Shell({children, user, ready, logout, accountBusy, theme
   const nav = {user, ready, logout, accountBusy};
 
   useEffect(() => {
+    // During a transition Suspense keeps the current page on screen.
+    // Announce slow navigations even when the fallback isn't mounted.
+    function announce() {
+      if (window.location.pathname !== location.pathname) {
+        drawer.current?.close();
+        setSlowPage(true);
+      }
+    }
+    window.addEventListener('truthlens:slow-page', announce);
+    return () => window.removeEventListener('truthlens:slow-page', announce);
+  }, [location.pathname]);
+  useEffect(() => {
     const mobile = matchMedia('(max-width: 900px)');
     const close = () => drawer.current.close();
     mobile.addEventListener('change', close);
     return () => mobile.removeEventListener('change', close);
   }, []);
   React.useLayoutEffect(() => {
+    setSlowPage(false);
     document.title = title + ' · TruthLens AI';
     drawer.current.close();
     document.getElementById('services').hidePopover?.();
@@ -170,6 +184,7 @@ export default function Shell({children, user, ready, logout, accountBusy, theme
       </header>
       {/* Keep the current page visible until its successor is ready. History
           and individual reports share a key so archive filters survive. */}
+      {slowPage && <div className="toast" role="status">Loading page…</div>}
       <React.Suspense fallback={loading}>
         {supportsSnapshots ? <React.ViewTransition key={section} name="page" default="none" share="auto">
           {page}

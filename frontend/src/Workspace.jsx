@@ -22,13 +22,13 @@ function ModeSwitch({mode, change, disabled}) {
   </div>;
 }
 
-export function Workspace({api, user, toast, model, extractionEnabled, samples, children, download}) {
-  const [mode, setMode] = useState('text');
-  const [text, setText] = useState('');
-  const [url, setUrl] = useState('');
-  const [title, setTitle] = useState('');
-  const [extracted, setExtracted] = useState(false);
-  const [save, setSave] = useState(true);
+export function Workspace({api, user, ready, sessionError, checkSession, draft, toast, model, extractionEnabled, samples, children, download}) {
+  const [mode, setMode] = useState(() => draft.current?.mode ?? 'text');
+  const [text, setText] = useState(() => draft.current?.text ?? '');
+  const [url, setUrl] = useState(() => draft.current?.url ?? '');
+  const [title, setTitle] = useState(() => draft.current?.title ?? '');
+  const [extracted, setExtracted] = useState(() => draft.current?.extracted ?? false);
+  const [save, setSave] = useState(() => draft.current?.save ?? true);
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
   const [sourceError, setSourceError] = useState('');
@@ -37,6 +37,11 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
   const report = useRef(null);
   const desk = useRef(null);
   usePanelReveal(desk);
+  // Keep the article in this tab's React tree across failed route changes.
+  React.useLayoutEffect(() => {
+    draft.current = {text, title, mode, url, save, extracted};
+  }, [draft, text, title, mode, url, save, extracted]);
+  const sessionPending = !ready || !!sessionError;
   const words = text.match(/\S+/g)?.length || 0;
   const locked = Boolean(pending);
   const getting = pending === 'extract';
@@ -69,7 +74,7 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
     editor.current.focus();
   }
   async function extract() {
-    if (!extractionEnabled || needsLogin || locked) return;
+    if (sessionPending || !extractionEnabled || needsLogin || locked) return;
     invalidate();
     setPending('extract');
     setExtracted(false);
@@ -88,7 +93,7 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
   }
   async function analyze(event) {
     event.preventDefault();
-    if (locked || text.trim().length < 20) return;
+    if (sessionPending || locked || text.trim().length < 20) return;
     invalidate();
     setPending('analyze');
     try {
@@ -96,7 +101,11 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
         text, title, url: mode === 'url' && url ? url : undefined, save: Boolean(user && save)
       });
       setResult(data);
-      toast(data.id ? 'Analysis saved to your history.' : 'Analysis complete.');
+      if (user && save && !data.id) {
+        setError('This analysis was not saved. Check your session before trying again.');
+      } else {
+        toast(data.id ? 'Analysis saved to your history.' : 'Analysis complete.');
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -132,7 +141,7 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
                       setUrl(e.target.value);
                       setExtracted(false);
                     }}/>
-                  <Button disabled={mode !== 'url' || !extractionEnabled || needsLogin || locked || !url.trim()} onClick={extract}>
+                  <Button disabled={mode !== 'url' || sessionPending || !extractionEnabled || needsLogin || locked || !url.trim()} onClick={extract}>
                     {getting ? <BusyIcon size={16}/> : <Globe size={16}/>}
                     {getting ? 'Extracting…' : 'Extract'}
                   </Button>
@@ -140,6 +149,7 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
                 <small id="source-hint" role="status">
                   {extracted ? 'Extracted. Review the text below before submitting.'
                     : !extractionEnabled ? 'Automatic extraction is disabled on this host. Paste the text below and optionally attach its URL.'
+                    : sessionPending ? 'Waiting for session confirmation.'
                     : needsLogin ? <><Link to="/login">Sign in</Link> to extract from supported sites, or paste the article text below.</>
                     : <>{hosted && 'Only approved sites are supported. '}Extraction replaces the title and text. If the site blocks access, paste the text below.</>}
                 </small>
@@ -161,11 +171,16 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
               placeholder={mode === 'url' && extractionEnabled && !needsLogin ? 'Extract an article or paste its text here…' : 'Paste an English headline or article here…'}/>
             <div id="input-hint"><span>Minimum 20 characters</span><span>{text.length.toLocaleString()} / 15,000</span></div>
           </div>
-          {user ? <label className="checkbox"><input type="checkbox" disabled={locked} checked={save}
+          {!ready ? <p role="status">Checking your session… You can keep editing.</p>
+            : sessionError ? <div>
+              <ErrorBox error={sessionError}/>
+              <Button onClick={checkSession}>Retry session check</Button>
+            </div>
+            : user ? <label className="checkbox"><input type="checkbox" disabled={locked} checked={save}
             onChange={e => setSave(e.target.checked)}/> Save to my analysis history</label>
             : <p className="guest-note"><LockKeyhole size={14}/><span>Guest analyses aren’t saved. <Link to="/login">Sign in</Link> to keep a history.</span></p>}
           <ErrorBox error={error}/>
-          <Button className="analyze-button" aria-busy={busy} variant="primary" type="submit" disabled={text.trim().length < 20 || locked}>
+          <Button className="analyze-button" aria-busy={busy} variant="primary" type="submit" disabled={sessionPending || text.trim().length < 20 || locked}>
             {busy ? <Sweep/> : <ScanSearch size={19}/>}
             {busy ? 'Analyzing text…' : 'Analyze news'}<ArrowRight size={18}/>
           </Button>
@@ -179,7 +194,7 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
       <div ref={report} className="report-slot" tabIndex={-1} role="region" aria-label={result
         ? 'Analysis report, ' + result.label + ', model confidence ' + result.confidence + '%'
         : 'Analysis report'}>
-        <Report {...{result, user, toast, api, download, busy, model, error}}/>
+        <Report {...{result, user: sessionPending ? null : user, toast, api, download, busy, model, error}}/>
       </div>
     </div>
   </div>;

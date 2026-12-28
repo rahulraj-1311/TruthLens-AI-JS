@@ -3,6 +3,8 @@ import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Link,Routes,Route,Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {Info,FileText,Search,Users,MessageSquare,ArrowRight,ChevronRight,LockKeyhole} from 'lucide-react';
+import {lazyPage} from './lazyPage';
+import {useSession} from './useSession';
 import Shell,{supportsSnapshots} from './Shell';
 import {Loading,ErrorBox,Head,Stat,Button,Toast} from './ui';
 import './tokens.css';
@@ -21,11 +23,11 @@ const Context=createContext();
 const onlineHost=!['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
 const useApp=()=>useContext(Context);
 const labels=['Likely Reliable','Potentially Misleading','Uncertain'];
-const HowItWorks=React.lazy(()=>import('./HowItWorks'));
-const Account=React.lazy(()=>import('./Account'));
-const Archive=React.lazy(()=>import('./Archive'));
-const ModelIntelligence=React.lazy(()=>import('./ModelIntelligence'));
-const IntelligenceDashboard=React.lazy(()=>import('./Dashboard'));
+const HowItWorks=lazyPage(()=>import('./HowItWorks'));
+const Account=lazyPage(()=>import('./Account'));
+const Archive=lazyPage(()=>import('./Archive'));
+const ModelIntelligence=lazyPage(()=>import('./ModelIntelligence'));
+const IntelligenceDashboard=lazyPage(()=>import('./Dashboard'));
 const sampleArticles=[
  {title:'Community update',text:'A city council published its meeting minutes on the official municipal website. The budget proposal will be discussed at the next public meeting. The full document is available for public review.'},
  {title:'Viral message',text:'SHOCKING secret revealed! They are hiding the truth from everyone. Share this unbelievable discovery now before the authorities delete it forever. Anonymous insiders claim the secret is being hidden by powerful people.'},
@@ -70,28 +72,11 @@ function useLoad(url,refresh=0){
  return {...state,loading:state.refresh!==refresh};
 }
 function App(){
- const [user,setUser]=useState(null),[ready,setReady]=useState(false),[theme,setTheme]=useState(()=>localStorage.getItem('truthlens-theme')||'dark'),[toast,setToast]=useState('');
+ const [theme,setTheme]=useState(()=>localStorage.getItem('truthlens-theme')||'dark'),[toast,setToast]=useState('');
  const navigate=useNavigate();
- const [sessionError,setSessionError]=useState('');
- const [expired,setExpired]=useState(false);
  const [accountBusy,setAccountBusy]=useState('');
- async function checkSession(){
-   setReady(false);
-   setSessionError('');
-   try{setUser((await api('/auth/me')).user)}
-   catch(e){setSessionError(e.message)}
-   finally{setReady(true)}
- }
- useEffect(()=>{
-   function endSession(){
-     setExpired(true);
-     setUser(null);
-     setToast('');
-   }
-   window.addEventListener('truthlens:session-ended',endSession);
-   checkSession();
-   return()=>window.removeEventListener('truthlens:session-ended',endSession);
- },[]);
+ const session=useSession(api,accountBusy,setToast);
+ const {user,setUser,ready,sessionError}=session;
  React.useLayoutEffect(()=>{
    document.documentElement.dataset.theme=theme;
    document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#e5e6ed':'#08090f';
@@ -115,8 +100,7 @@ function App(){
    try{
      await api('/auth/logout','POST',{});
      React.startTransition(()=>{
-       setUser(null);
-       setExpired(false);
+       setUser(null, false);
        navigate('/',{replace:true});
      });
      setToast('Signed out successfully.');
@@ -133,9 +117,9 @@ function App(){
  const health=useLoad("/health",refresh);
  const modelState=useLoad("/model",refresh);
  const retryServices=()=>setRefresh(n=>n+1);
- return <Context.Provider value={{user,setUser,ready,sessionError,checkSession,expired,setExpired,
+ return <Context.Provider value={{...session,
    accountBusy,setAccountBusy,logout,model:modelState.data,modelState,health,retryServices,toast:setToast}}>
-   <Shell user={user} ready={ready} logout={logout} accountBusy={accountBusy} theme={theme}
+   <Shell user={ready && !sessionError ? user : null} ready={ready && !sessionError} logout={logout} accountBusy={accountBusy} theme={theme}
      toggleTheme={switchTheme}
      health={health} retry={retryServices}>
    <Routes>
@@ -153,28 +137,35 @@ function SessionError(){
    <ErrorBox error={sessionError}/><button className="button neutral" onClick={checkSession}>Retry</button>
  </div>;
 }
-function Protected({children,admin=false}){
+function SessionGate({children,requiresLogin=false,admin=false}){
  const {user,ready,sessionError}=useApp();
  const location=useLocation();
- if(!ready)return <Loading/>;
- if(sessionError)return <SessionError/>;
- if(!user)return <Navigate to="/login" state={{from:location.pathname}} replace/>;
- if(admin&&user.role!=='admin')return <div className="card empty"><LockKeyhole/><h2>Administrator access required</h2><Link to="/">Return to analyzer</Link></div>;
- return children;
+ const pending=!ready || !!sessionError;
+ if(requiresLogin && !pending && !user)return <Navigate to="/login" state={{from:location.pathname}} replace/>;
+ if(admin && !pending && user?.role!=='admin')return <div className="card empty"><LockKeyhole/><h2>Administrator access required</h2><Link to="/">Return to analyzer</Link></div>;
+ // Hide protected content during resume but keep same-account form state.
+ return <>
+   {!ready ? <Loading message="Checking your session"/> : sessionError && <SessionError/>}
+   {user!==undefined && (!requiresLogin || user) && <React.Activity key={user?.id ?? 'guest'} mode={pending?'hidden':'visible'}>
+     {children}
+   </React.Activity>}
+ </>;
+}
+function Protected(props){
+ return <SessionGate {...props} requiresLogin/>;
 }
 function DemoNote(){const {model}=useApp();return model?.demo?<div className="notice"><Info size={18}/><div><b>Demonstration model</b><p>Trained on synthetic sample text. Its scores do not measure real-world truth or accuracy. Train it on a labeled dataset before evaluation.</p></div><Link to="/model">Model details <ChevronRight size={15}/></Link></div>:null}
 function Analyze(){
-  const {user, model, toast} = useApp();
-  return <Workspace {...{user, model, toast, api, download}} samples={sampleArticles}
+  const {user, model, toast, ready, sessionError, checkSession, draft, revision} = useApp();
+  return <Workspace key={revision} {...{user, model, toast, api, download, ready, sessionError, checkSession, draft}} samples={sampleArticles}
     extractionEnabled={model?.deployment?.extraction ?? !onlineHost}>
     <DemoNote/>
   </Workspace>;
 }
 function AccountRoute({page}){
   const app=useApp();
-  if(!app.ready)return <Loading/>;
-  if(app.sessionError)return <SessionError/>;
-  return <Account key={page} page={page} api={api} app={app}/>;
+  const form=<Account key={page} page={page} api={api} app={app}/>;
+  return page==='profile' ? form : <SessionGate>{form}</SessionGate>;
 }
 function Dashboard(){
   const {user,health,modelState,retryServices}=useApp();
@@ -207,7 +198,7 @@ function About(){
   const {model}=useApp();
   return <HowItWorks model={model} samples={sampleArticles} api={api}/>;
 }
-const Support=React.lazy(()=>import('./Support'));
+const Support=lazyPage(()=>import('./Support'));
 function SupportPage({feedback=false}){
   const {user,model,health}=useApp();
   return <Support key={user?.id} feedback={feedback} api={api} useLoad={useLoad}
