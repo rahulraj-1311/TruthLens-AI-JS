@@ -1,0 +1,159 @@
+:root {
+  --halo: #75e7cf;
+  --prism: linear-gradient(116deg, #9af6d3, #84dae7 34%, #c7a5fe 70%, #8ee8bd);
+  scrollbar-color: var(--control-edge) var(--bg);
+}
+:root[data-theme=light] {
+  --halo: #708fbc;
+  --sweep-opacity: .35;
+  --prism: linear-gradient(116deg, #94bfb1, #bdd6ef 34%, #b098d5 70%, #a6cebf);
+}
+
+/* Keep the hit rectangle fixed. Only the light and the icon move. */
+.shell .button.primary {
+  position: relative;
+  overflow: hidden;
+  transform: none;
+  isolation: isolate;
+  border-radius: 13px;
+  --bevel: inset 0 1px #ffffff61, inset 0 -2px #08090f21, inset 1px 0 #ffffff26;
+  transition: box-shadow var(--duration) var(--ease), background-color var(--fast);
+}
+.shell .button.primary:not(:disabled) {
+  background: radial-gradient(ellipse 85% 64% at 35% -15%, #ffffff54, transparent) padding-box,
+    radial-gradient(ellipse 65% 40% at 82% 112%, #bcfff86b, transparent) padding-box,
+    linear-gradient(110deg, var(--accent), color-mix(in srgb, var(--accent) 78%, var(--info))) padding-box,
+    var(--prism) border-box;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--halo) 14%, transparent), var(--bevel);
+}
+.primary.button:disabled { cursor: not-allowed; box-shadow: none; opacity: .56 }
+.primary.button:not(:disabled)::before,
+.primary.button:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+}
+.primary.button::before {
+  background: radial-gradient(85px at var(--spot, center), #ffffff36, transparent),
+    linear-gradient(112deg, transparent 38%, #ffffff35 50%, transparent 62%) 125% 0 / 500% 100% no-repeat;
+  transition: opacity var(--fast);
+}
+.primary.button::after {
+  background: var(--accent-text);
+  clip-path: circle(90% at var(--spot, center));
+  transition: clip-path var(--reveal) var(--ease), opacity var(--reveal);
+}
+.shell .button.primary:active:not(:disabled) {
+  transform: none;
+  box-shadow: inset 0 2px 9px #08090f44;
+}
+.primary.button:not(:disabled):active::after {
+  clip-path: circle(4% at var(--spot, center));
+  opacity: .18;
+  transition: none;
+}
+
+:where(.card:not(.service-sheet)) { position: relative }
+@supports (mask-composite: exclude) {
+  .card:not(.service-sheet,.stat)::after { content: "" }
+}
+.card:not(.service-sheet,.stat)::after {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  background: radial-gradient(160px at var(--spot, 20% 0%), #fff, transparent), var(--prism);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .24;
+  transition: opacity var(--duration);
+}
+.card:focus-within::after { opacity: .36 }
+.content :is(.field input, textarea, select, .archive-controls input,
+    .mode-switch, .trend-controls > div, .metric-picker) {
+  background: linear-gradient(163deg, transparent 55%, var(--gleam)), var(--well);
+  box-shadow: inset 0 2px 5px #08090f10, 0 1px var(--highlight);
+}
+.content :is(.trend-controls,.metric-picker) [aria-pressed=true] { background: var(--selected) }
+.content :is(.chart-tip,.lab-tip), dialog.delete-dialog {
+  background: var(--overlay);
+  box-shadow: var(--rim), var(--shadow);
+}
+@media (forced-colors:none) {
+  .checkbox input {
+    appearance: none;
+    width: 34px;
+    height: 20px;
+    flex: none;
+    padding: 3px;
+    border-radius: 99px;
+    border: 1px solid var(--control-edge);
+    background: var(--well);
+    box-shadow: var(--rim);
+    transition: background-color var(--duration);
+  }
+  .checkbox input::before {
+    content: "";
+    display: block;
+    width: 12px;
+    height: 12px;
+    border-radius: inherit;
+    background: var(--text);
+    box-shadow: inset 0 1px var(--glint), 0 1px 3px #08090f35;
+    transition: transform var(--duration) var(--ease);
+  }
+  .checkbox input:checked { background-color: var(--accent); border-color: var(--accent) }
+  .checkbox input:checked::before { transform: translateX(14px); background: var(--accent-text) }
+  .checkbox input:disabled { opacity: .6 }
+}
+.content :is(.field input,textarea,select) {
+  transition: box-shadow var(--duration), border-color var(--fast);
+}
+.content :is(.field,.identity-input,.archive-controls) :is(input,textarea,select):focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--halo) 16%, transparent);
+}
+
+@media (hover:hover) and (pointer:fine) and (update:fast) and (prefers-reduced-motion:no-preference) {
+  .shell .button.primary:not(:disabled,:active) {
+    box-shadow: 0 4px 22px color-mix(in srgb, var(--halo) calc(12% + 25% * var(--near, 0)), transparent),
+      var(--bevel);
+  }
+  .primary.button:not(:disabled):hover::before {
+    opacity: var(--sweep-opacity, .8);
+    animation: sweep var(--scene) var(--ease) forwards;
+  }
+  .primary.button svg:not(.spin), .icon svg { transition: translate var(--duration) var(--spring), scale var(--duration) }
+  .primary.button:not(:disabled,:active):hover svg:not(.spin) { translate: var(--pull, 0 0) }
+  .icon:not(:disabled):hover svg { scale: 1.08 }
+  :root:not([data-lite]) :is(.card:not(.service-sheet,.stat),.metrics-strip .stat,.investigation)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse 245px 175px at var(--spot, center),
+      var(--glint), var(--sea) 40%, var(--wash) 68%, transparent);
+    transition: opacity var(--duration);
+  }
+  :root:not([data-lite]) :is(.card:not(.service-sheet,.stat),.metrics-strip .stat,.investigation):hover::before { opacity: .3 }
+  .card:not(.service-sheet,.stat):hover::after { opacity: .47 }
+  .card:has(a, button:enabled):hover {
+    box-shadow: var(--rim), 0 12px 32px -16px #0c081a55;
+  }
+  :is(.model-brief,.guide-start,.first-report) { transition: translate var(--duration) var(--ease), box-shadow var(--duration) }
+  :is(.model-brief,.guide-start,.first-report):hover { translate: 0 -2px }
+  :is(footer,.hero-actions,.report-meta,.entry-switch) a:not(.button) {
+    background: linear-gradient(currentColor,currentColor) left bottom / 0 1px no-repeat;
+    transition: background-size var(--duration) var(--ease);
+  }
+  :is(footer,.hero-actions,.report-meta,.entry-switch) a:not(.button):hover {
+    background-size: 100% 1px;
+    text-decoration: none;
+  }
+}
+@keyframes sweep { to { background-position: center, -25% 0 } }

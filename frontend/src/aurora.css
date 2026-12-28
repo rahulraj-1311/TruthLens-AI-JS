@@ -1,0 +1,57 @@
+.shell { isolation: isolate }
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 95% 94%, var(--indigo), transparent 53%), var(--bg);
+}
+/* Keep gradients on separate composited layers. The cursor translates each
+   layer while idle motion uses its independent transform. */
+.aurora > div {
+  position: absolute;
+  inset: -16%;
+  background: radial-gradient(ellipse 39% 52% at 28% 25%, var(--violet) 9%, transparent),
+    radial-gradient(ellipse 31% 39% at 58% 90%, var(--rose) 12%, transparent);
+  transition: translate 1300ms var(--ease);
+  animation: tide 27s ease-in-out infinite alternate paused;
+}
+.aurora > :last-child {
+  background: radial-gradient(ellipse 32% 44% at 82% 31%, var(--teal) 6%, transparent),
+    radial-gradient(ellipse 27% 40% at 8% 78%, var(--indigo), transparent);
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+.aurora[data-running=true] > div { animation-play-state: running }
+.aurora[data-running=false] > div { transition: none }
+@keyframes tide {
+  from { transform: translate(-3%, -4%) }
+  to { transform: translate(3%, 4%) }
+}
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: var(--reveal);
+  animation-timing-function: var(--ease);
+}
+:root:not([data-theme=light]) :is(.brand,.mobile-brand) img {
+  filter: hue-rotate(115deg) brightness(1.25);
+}
+:root[data-theme=light] :is(.brand,.mobile-brand) img {
+  filter: hue-rotate(115deg) brightness(.53);
+}
+dialog .rail, .service-sheet.card { background: var(--overlay) }
+.card:focus-within { border-color: var(--accent) }
+@media (max-width: 410px) {
+  .topbar .breadcrumb b { display: none }
+  .topbar .top-actions { gap: 5px }
+}
+@media (pointer: coarse), (update: slow) {
+  .aurora > div { inset: -6% }
+  .aurora > :last-child { animation: none }
+}
+@media (prefers-reduced-motion: reduce), (update: none), (forced-colors: active) {
+  .top-actions .motion-toggle { display: none }
+}
+@media (forced-colors: active) {
+  .aurora { display: none }
+}

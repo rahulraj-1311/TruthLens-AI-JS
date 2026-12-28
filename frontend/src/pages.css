@@ -1,0 +1,7 @@
+/* Shared by lazy pages only. Keep the analyzer's initial CSS independent. */
+@import './account.css';
+@import './support.css';
+@import './dashboard.css';
+@import './archive.css';
+@import './how-it-works.css';
+@import './intelligence.css';

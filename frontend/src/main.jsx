@@ -1,15 +1,22 @@
 import React,{useState,useEffect,useContext,createContext} from 'react';
+import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter,Link,Routes,Route,Navigate,useLocation,useNavigate,useParams} from 'react-router-dom';
 import {Info,FileText,Search,Users,MessageSquare,ArrowRight,ChevronRight,LockKeyhole} from 'lucide-react';
-import Shell from './Shell';
+import Shell,{supportsSnapshots} from './Shell';
 import {Loading,ErrorBox,Head,Stat,Button,Toast} from './ui';
 import './tokens.css';
+import './motion.css';
 import './styles.css';
 import './shell.css';
 import {Workspace} from './Workspace';
 import './workspace.css';
+import './polish.css';
 
+// Share one device budget between the decorative canvas and glass effects.
+if (navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 2 || navigator.connection?.saveData) {
+  document.documentElement.dataset.lite = '';
+}
 const Context=createContext();
 const onlineHost=!['localhost','127.0.0.1','[::1]'].includes(window.location.hostname);
 const useApp=()=>useContext(Context);
@@ -53,10 +60,10 @@ function useLoad(url,refresh=0){
  const [state,setState]=useState(null);
  useEffect(()=>{
    if(!url)return;
-   let live=true;
-   api(url).then(data=>live&&setState({url,refresh,data,error:''}))
-     .catch(e=>live&&setState({url,refresh,data:null,error:e.message}));
-   return()=>{live=false};
+   const request=new AbortController();
+   api(url,'GET',undefined,request.signal).then(data=>!request.signal.aborted&&setState({url,refresh,data,error:''}))
+     .catch(e=>!request.signal.aborted&&setState({url,refresh,data:null,error:e.message}));
+   return()=>request.abort();
  },[url,refresh]);
  // Never render the previous response when navigating between saved reports.
  if(!state || state.url!==url)return {data:null,error:'',loading:true};
@@ -85,7 +92,22 @@ function App(){
    checkSession();
    return()=>window.removeEventListener('truthlens:session-ended',endSession);
  },[]);
- useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('truthlens-theme',theme)},[theme]);
+ React.useLayoutEffect(()=>{
+   document.documentElement.dataset.theme=theme;
+   document.querySelector('meta[name="theme-color"]').content=theme==='light'?'#e5e6ed':'#08090f';
+   localStorage.setItem('truthlens-theme',theme);
+ },[theme]);
+ function switchTheme(){
+   const change=()=>setTheme(t=>t==='dark'?'light':'dark');
+   if(!supportsSnapshots || matchMedia('(prefers-reduced-motion: reduce)').matches){
+     change();
+     return;
+   }
+   document.startViewTransition({
+     types:['theme'],
+     update:()=>flushSync(change)
+   });
+ }
  useEffect(()=>{if(toast){const t=setTimeout(()=>setToast(''),3500);return()=>clearTimeout(t)}},[toast]);
  async function logout(){
    if(accountBusy)return;
@@ -114,7 +136,7 @@ function App(){
  return <Context.Provider value={{user,setUser,ready,sessionError,checkSession,expired,setExpired,
    accountBusy,setAccountBusy,logout,model:modelState.data,modelState,health,retryServices,toast:setToast}}>
    <Shell user={user} ready={ready} logout={logout} accountBusy={accountBusy} theme={theme}
-     toggleTheme={()=>setTheme(t=>t==='dark'?'light':'dark')}
+     toggleTheme={switchTheme}
      health={health} retry={retryServices}>
    <Routes>
     <Route path="/" element={<Analyze/>}/><Route path="/login" element={<AccountRoute page="login"/>}/><Route path="/register" element={<AccountRoute page="register"/>}/>
@@ -152,9 +174,7 @@ function AccountRoute({page}){
   const app=useApp();
   if(!app.ready)return <Loading/>;
   if(app.sessionError)return <SessionError/>;
-  return <React.Suspense fallback={<Loading/>}>
-    <Account key={page} page={page} api={api} app={app}/>
-  </React.Suspense>;
+  return <Account key={page} page={page} api={api} app={app}/>;
 }
 function Dashboard(){
   const {user,health,modelState,retryServices}=useApp();
@@ -167,10 +187,8 @@ function Dashboard(){
     setVersion(n=>n+1);
     retryServices();
   }
-  return <React.Suspense fallback={<Loading/>}>
-    <IntelligenceDashboard {...{user,health,modelState,summary,total,labels,refresh}}
-      history={needsHistory ? history : null}/>
-  </React.Suspense>;
+  return <IntelligenceDashboard {...{user,health,modelState,summary,total,labels,refresh}}
+      history={needsHistory ? history : null}/>;
 }
 function HistoryPage(){
   const {user,toast}=useApp();
@@ -179,29 +197,21 @@ function HistoryPage(){
   const valid=id===undefined || /^[1-9]\d*$/.test(id);
   const state=useLoad(valid ? (id ? '/history/'+id : '/history') : null,refresh);
   if(!valid)return <Navigate to="/history" replace/>;
-  return <React.Suspense fallback={<Loading/>}>
-    <Archive key={user.id} {...{id,user,toast,api,labels,download,state}} reload={()=>setRefresh(n=>n+1)}/>
-  </React.Suspense>;
+  return <Archive key={user.id} {...{id,user,toast,api,labels,download,state}} reload={()=>setRefresh(n=>n+1)}/>;
 }
 function ModelPage(){
   const {health,modelState,retryServices}=useApp();
-  return <React.Suspense fallback={<Loading/>}>
-    <ModelIntelligence health={health} state={modelState} retry={retryServices}/>
-  </React.Suspense>;
+  return <ModelIntelligence health={health} state={modelState} retry={retryServices}/>;
 }
 function About(){
   const {model}=useApp();
-  return <React.Suspense fallback={<Loading/>}>
-    <HowItWorks model={model} samples={sampleArticles} api={api}/>
-  </React.Suspense>;
+  return <HowItWorks model={model} samples={sampleArticles} api={api}/>;
 }
 const Support=React.lazy(()=>import('./Support'));
 function SupportPage({feedback=false}){
   const {user,model,health}=useApp();
-  return <React.Suspense fallback={<Loading/>}>
-    <Support key={user?.id} feedback={feedback} api={api} useLoad={useLoad}
-      deployment={model?.deployment ?? health.data?.deployment} demo={model?.demo ?? health.data?.ml?.demo}/>
-  </React.Suspense>;
+  return <Support key={user?.id} feedback={feedback} api={api} useLoad={useLoad}
+      deployment={model?.deployment ?? health.data?.deployment} demo={model?.demo ?? health.data?.ml?.demo}/>;
 }
 function Admin(){
   const {toast}=useApp();

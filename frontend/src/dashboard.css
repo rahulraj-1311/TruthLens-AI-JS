@@ -14,7 +14,15 @@
   gap: 10px;
 }
 .overview, .section-line, .trend-controls { justify-content: space-between }
-.overview { flex-wrap: wrap; gap: 18px; padding-block: 4px }
+.overview { gap: 14px; padding-block: 4px }
+.overview .core { width: min(26cqw, 300px); min-width: 90px; height: 174px; margin-block: -20px; pointer-events: none }
+.overview-actions { flex: none }
+@container (max-width: 710px) {
+  .overview { flex-wrap: wrap; gap: 12px 0 }
+  .overview > div:first-child { width: 74% }
+  .overview .core { width: 26%; min-width: 0; height: 112px; margin: -12px 0 }
+  .overview-actions { margin-left: auto }
+}
 .overview > div { min-width: 0 }
 .overview .eyebrow {
   text-transform: uppercase;
@@ -43,31 +51,37 @@
 .overview-actions .icon { border-color: var(--border); height: 44px; width: 44px }
 .overview-actions .primary { padding-inline: 20px }
 
-/* A single ledger of account totals, separated from time-windowed data. */
 .metrics-strip {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.32fr 1fr 1.1fr;
-  padding-block: 22px;
-  background: linear-gradient(110deg, var(--surface-2), var(--glass));
+  grid-template-columns: 1fr 1.1fr 1.35fr 1fr 1.16fr;
+  gap: clamp(9px, 1.2cqw, 18px);
 }
 .metrics-strip .stat {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0 clamp(12px, 1.9cqw, 30px);
-  grid-template-columns: auto 1fr;
-  align-content: start;
+  --tone: var(--accent);
+  padding: clamp(14px, 1.55cqw, 24px);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px 7px;
+  align-content: start;
+  gap: 12px 8px;
+  background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--tone) 13%, transparent), transparent 72%), var(--panel);
 }
-.metrics-strip .stat + .stat { border-left: var(--line) }
-.metrics-strip .stat-icon { width: auto; height: auto; background: none }
-.metrics-strip .stat-icon svg { width: 17px; height: 17px }
+.stat:has(.good) { --tone: var(--positive) }
+.stat:has(.warn) { --tone: var(--negative) }
+.stat:has(.uncertain) { --tone: var(--uncertain) }
+.metrics-strip .stat:last-child { --tone: var(--info) }
+.metrics-strip .stat:hover { border-color: color-mix(in srgb, var(--tone) 50%, transparent) }
+.metrics-strip .stat-icon {
+  color: var(--tone);
+  background: var(--well);
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  box-shadow: var(--rim);
+}
+.metrics-strip .stat-icon svg { width: 18px }
 .metrics-strip .stat strong, .metrics-strip .stat small { grid-column: 1 / -1 }
-.metrics-strip .stat strong { font-size: clamp(29px, 3.1cqw, 42px); font-weight: 550; overflow-wrap: anywhere }
-.metrics-strip .stat small { color: var(--dim); margin-top: -6px; font-size: 11px }
-.metrics-strip .stat:last-child strong { color: var(--accent) }
+.metrics-strip .stat strong { font-size: clamp(30px, 3.3cqw, 44px); font-weight: 550; overflow-wrap: anywhere }
+.metrics-strip .stat small { margin-top: -6px; font-size: 11px }
 .insight-pair {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(325px, 1fr);
@@ -106,10 +120,38 @@
   min-height: 198px;
   position: relative;
 }
-.timeline > .recharts-responsive-container { position: absolute; inset: 0 }
-.timeline, .mix-plot, .trend-table { animation: rise var(--reveal) var(--ease) }
-.intelligence .recharts-wrapper:focus-visible, .intelligence .recharts-surface:focus-visible { outline: var(--focus) }
+.plot {
+  position: absolute;
+  inset: 20px 14px 40px 30px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.plot > svg { position: absolute; overflow: visible }
+.plot .tick { position: absolute; top: calc(100% + 14px); transform: translateX(-50%) }
+.plot .grid-line { position: absolute; width: 100%; border-top: 1px dashed var(--border) }
+.grid-line span { position: absolute; right: calc(100% + 12px); line-height: 0 }
+.plot.histogram { top: 12px; bottom: 60px }
+.histogram .tick { top: calc(100% + 8px); transform: translateX(-100%) rotate(-43deg); transform-origin: right center }
+.bars rect { width: min(15%,52px); transform-box: fill-box; transform: translateX(-50%) }
+.timeline .activity { animation: draw-trend var(--scene) var(--ease) }
+@keyframes draw-trend { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+.timeline .bars { transform-origin: center bottom; animation: grow-bars var(--reveal) var(--ease) }
+@keyframes grow-bars { from { transform: scaleY(0) } }
+.mix-ring svg { display: block; margin: auto; animation: turn-ring var(--scene) var(--ease) }
+@keyframes turn-ring { from { transform: rotate(-32deg) scale(.84); opacity: .2 } }
+.mix-ring circle { transition: opacity var(--fast) }
+.trend-table { animation: rise var(--duration) var(--ease) }
+.timeline:focus-visible, .mix-ring:focus-visible { outline: var(--focus) }
+.chart-tip:empty { display: none }
 .chart-tip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  width: max-content;
+  max-width: 100%;
+  z-index: 1;
   display: grid;
   padding: 10px 14px;
   background: var(--surface-2);
@@ -124,7 +166,7 @@
 .trend-table :is(td,th) { padding: 6px; font-size: 13px }
 .trend-table :is(td,th):last-child { text-align: right }
 .mix-plot { display: grid; flex: 1; align-content: center; gap: 12px; margin-top: 4px }
-.mix-ring { position: relative; height: 164px }
+.mix-ring { position: relative; height: 174px; background: radial-gradient(circle, var(--sea), transparent 48%) }
 .mix-ring > div:last-child {
   position: absolute;
   inset: 0;
@@ -155,7 +197,7 @@
   padding: 16px 0;
   color: var(--text);
 }
-.dispatches li a:hover { text-decoration: none }
+.dispatches li a:is(:hover,:focus-visible) { text-decoration: none; background: linear-gradient(90deg, var(--sea), transparent) }
 .dispatch-title { min-width: 0; display: grid; gap: 6px }
 .dispatch-title strong {
   font: 500 18px/1.3 var(--serif);
@@ -167,7 +209,7 @@
 .dispatch-score { display: grid; text-align: right; font-weight: 600; font-size: 15px }
 .dispatch-score small { font-size: 11px; font-weight: 400 }
 .model-brief {
-  background: linear-gradient(150deg, var(--surface-2), var(--surface) 75%);
+  background: var(--panel);
   display: flex;
   flex-direction: column;
   align-items: start;
@@ -193,9 +235,9 @@
   place-content: center;
   justify-items: start;
   gap: 16px;
-  background: var(--glass);
+  background: radial-gradient(ellipse at 0 0, var(--sea), transparent 65%), var(--panel);
 }
-.first-report > svg { color: var(--accent) }
+.first-report > svg { color: var(--accent); filter: drop-shadow(0 0 12px var(--highlight)) }
 .first-report p { max-width: 40ch }
 
 @container (max-width: 950px) {
@@ -210,22 +252,23 @@
 @container (max-width: 760px) {
   .insight-pair { grid-template-columns: minmax(0, 1fr) }
   .mix-plot { grid-template-columns: 1fr 1.6fr; align-items: center }
-  .metrics-strip { grid-template-columns: 1fr 1fr; padding: 0 }
+  .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .metrics-strip .stat { padding: 16px; grid-template-columns: auto 1fr }
-  .metrics-strip .stat:nth-child(odd) { border-left: none }
-  .metrics-strip .stat:nth-child(n+3) { border-top: var(--line) }
   .metrics-strip .stat > span:nth-child(2) { min-height: auto }
   .metrics-strip .stat:last-child { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px }
   .metrics-strip .stat:last-child strong { margin-left: auto; font-size: 23px }
   .first-report { min-height: 250px }
 }
 @container (max-width: 490px) {
+  .overview h1 { font-size: clamp(26px, 7.25cqw, 36px) }
+  .overview .eyebrow { font-size: 10px; letter-spacing: .12em }
+  .overview .eyebrow::before { width: 14px }
   .overview-actions { width: 100%; flex-direction: row-reverse }
   .overview-actions .primary { flex: 1 }
   .overview-meta { gap: 6px 10px }
   .overview-meta .model-status { padding-right: 10px }
   .mix-plot { grid-template-columns: 1fr }
-  .metrics-strip .stat { padding: 14px 10px; grid-template-columns: minmax(0, 1fr) }
+  .metrics-strip .stat { padding: 12px; grid-template-columns: minmax(0, 1fr) }
   .metrics-strip .stat:not(:last-child) { align-content: space-between }
   .metrics-strip .stat:last-child small { flex-basis: 100% }
   .trend-controls button[aria-pressed] { padding-inline: 10px }

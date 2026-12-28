@@ -62,8 +62,31 @@
 .support-form .error, .support-sent { margin: 0 0 16px }
 .support-progress { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
 .support-sent { display: flex; align-items: center; gap: 8px; color: var(--positive) }
-.support-notes { padding-block: 12px }
-.support-notes > svg, .support-reader h2 span, .support-index button span { color: var(--accent) }
+.conversation-layout {
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  grid-template-rows: auto 1fr;
+  row-gap: 0;
+}
+.conversation-layout .support-form { grid-area: 1 / 1 / 3 / 2 }
+.conversation-art { grid-column: 2; width: 100%; justify-self: center; max-width: 430px }
+.conversation-art canvas { display: block; width: 100%; aspect-ratio: 1.65; pointer-events: none }
+.support-form .field :is(textarea,select), .support-topics span {
+  background: var(--sheen), var(--well);
+  box-shadow: var(--rim);
+  border-radius: 13px;
+  transition: box-shadow var(--duration), border-color var(--fast), background-color var(--fast);
+}
+.content .support-form .field :is(textarea,select):focus, .support-topics :focus-visible + span {
+  border-color: var(--accent);
+  box-shadow: var(--rim), inset 0 0 28px var(--sea), 0 0 0 4px var(--sea), 0 0 24px var(--wash);
+}
+.support-form .field textarea[aria-invalid=true] { border-color: var(--negative) }
+.support-form :is(.error,.support-sent,.support-reference .field,.primary[aria-busy=true]) {
+  animation: rise var(--duration) var(--ease);
+}
+.support-sent { background: var(--sea); border-radius: 12px; padding: 12px; box-shadow: var(--rim) }
+.support-form .primary { min-width: 180px }
+.support-reader h2 span, .support-index button span { color: var(--accent) }
 .support-notes h2 { margin: 12px 0 }
 .support-notes p, .support-reader p { color: var(--muted); line-height: 1.75; margin: 12px 0 0 }
 .support-links { display: grid; margin-top: 26px; border-top: var(--line) }
@@ -84,13 +107,31 @@
 .support-links a:hover, .support-index button:hover { color: var(--accent-strong) }
 .support-links a:hover svg { transform: translateX(3px) }
 
+.privacy-hero {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 27%;
+  align-items: center;
+  gap: 16px;
+}
+.privacy-hero canvas { width: 100%; height: clamp(150px,18cqi,210px) }
 .privacy-layout { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.65fr) }
 .support-environment { display: grid; gap: 6px; padding: 20px; margin-bottom: 18px }
 .support-environment strong { font-size: 1.05rem }
 .support-environment span { color: var(--muted) }
 .support-index nav { display: grid }
 .support-reader { max-width: 75ch; font-size: 1rem }
-.support-reader section + section { margin-top: 30px; border-top: var(--line); padding-top: 30px }
+.support-reader section {
+  margin-bottom: 22px;
+  padding: clamp(18px, 3cqi, 36px);
+}
+.support-reader section.revealed { animation: rise var(--reveal) var(--ease) backwards }
+.support-reader h2 { scroll-margin-top: calc(var(--header) + 30px) }
+.support-reader h2 span {
+  background: var(--sea);
+  border: var(--line);
+  border-radius: 10px;
+  padding: 8px;
+}
 .support-reader h2 { display: flex; align-items: baseline; gap: 16px; margin: 0; line-height: 1.25 }
 .support-reader h2 span, .support-index button span { font: 600 .8rem var(--sans); letter-spacing: .08em }
 .support-reader strong { color: var(--text) }
@@ -101,6 +142,11 @@
 }
 @container (max-width: 760px) {
   .support-layout { grid-template-columns: minmax(0,1fr); padding-top: 20px }
+  .conversation-layout { grid-template-rows: auto; row-gap: 16px; padding-top: 0 }
+  .conversation-layout .support-form, .conversation-art { grid-area: auto }
+  .conversation-art { max-width: 310px }
+  .privacy-hero { grid-template-columns: minmax(0,1fr); gap: 0 }
+  .privacy-hero canvas { grid-row: 1; height: 134px }
   .support-index { position: static }
   .support-index nav { grid-template-columns: repeat(2, 1fr); gap: 0 16px }
 }

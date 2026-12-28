@@ -1,8 +1,10 @@
 import React, {useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight, CheckCircle2, Link2, Send, ShieldCheck} from 'lucide-react';
-import {Button, ErrorBox, Head, Panel} from './ui';
-import './support.css';
+import {ArrowRight, CheckCircle2, Link2, Send} from 'lucide-react';
+import {BusyIcon, Button, ErrorBox, Head, Panel} from './ui';
+import {usePanelReveal} from './Hero';
+import {Sculpture} from './Sculpture';
+import './pages.css';
 
 const destinations = [
   ['/', 'News Analysis Workspace'], ['/history', 'Analysis History'],
@@ -72,7 +74,8 @@ function Feedback({api, useLoad}) {
     }
     setBusy(true);
     try {
-      await api('/feedback', 'POST', {message: prefix + message.trim(), analysis_id: reference ? Number(reference) : null});
+      const result = await api('/feedback', 'POST', {message: prefix + message.trim(), analysis_id: reference ? Number(reference) : null});
+      if (result?.ok !== true) throw new Error('We couldn’t confirm delivery. Your message is still here.');
       setMessage('');
       setTopic('General');
       setReference('');
@@ -87,7 +90,10 @@ function Feedback({api, useLoad}) {
 
   return <>
     <Head eyebrow="SUPPORT" title="Feedback Centre" description="Report an issue, suggest a change or flag a prediction for review."/>
-    <div className="support-layout">
+    <div className="support-layout conversation-layout">
+      <div className="conversation-art">
+        <Sculpture kind="conversation" tone={sent ? 'sent' : 'ready'}/>
+      </div>
       <Panel as="form" className="support-form" noValidate onSubmit={submit} onChange={edit}>
         <fieldset disabled={busy}>
           <legend>Topic</legend>
@@ -118,17 +124,16 @@ function Feedback({api, useLoad}) {
         </div>
         <div>
           <div id="feedback-error"><ErrorBox error={error}/></div>
-          <div role="status">
+          <div role="status" aria-atomic="true">
             {busy && <span className="support-progress">Sending feedback…</span>}
             {sent && <p className="support-sent"><CheckCircle2 size={18} aria-hidden="true"/>Feedback sent to the administrator.</p>}
           </div>
-          <Button type="submit" variant="primary" disabled={busy || (linking && !reference)}>
-            {busy ? 'Sending feedback…' : 'Send feedback'}<Send size={16} aria-hidden="true"/>
+          <Button type="submit" variant="primary" aria-busy={busy} disabled={busy || (linking && !reference)}>
+            {busy ? <>Sending feedback…<BusyIcon size={16}/></> : <>Send feedback<Send size={16} aria-hidden="true"/></>}
           </Button>
         </div>
       </Panel>
       <div className="support-notes">
-        <ShieldCheck aria-hidden="true"/>
         <h2>Before you send</h2>
         <p>Administrators can see your name, message and any linked report ID. Linking sends the ID alone, without copying the article into your message.</p>
         <p>Leave out passwords, private URLs and personal details.</p>
@@ -141,6 +146,8 @@ function Feedback({api, useLoad}) {
 const chapters = ['Account & access', 'Storage & requests', 'History & feedback', 'Article extraction', 'Model limitations'];
 
 function Privacy({deployment, demo}) {
+  const reader = useRef(null);
+  usePanelReveal(reader);
   const hosted = deployment?.mode === 'hosted';
   const extraction = deployment?.extraction;
   const sections = [
@@ -174,7 +181,10 @@ function Privacy({deployment, demo}) {
   ];
 
   return <>
-    <Head eyebrow="TRANSPARENCY" title="Privacy & limitations" description="Where your information goes, what you control and how to interpret a result."/>
+    <header className="privacy-hero">
+      <Head eyebrow="TRANSPARENCY" title="Privacy & limitations" description="Where your information goes, what you control and how to interpret a result."/>
+      <Sculpture kind="shield"/>
+    </header>
     <div className="support-layout privacy-layout">
       <div className="support-index">
         <Panel className="support-environment">
@@ -190,11 +200,11 @@ function Privacy({deployment, demo}) {
           }}><span>0{i + 1}</span>{title}</button>)}
         </nav>
       </div>
-      <div className="support-reader">
-        {sections.map((body, i) => <section key={chapters[i]}>
+      <div className="support-reader" ref={reader}>
+        {sections.map((body, i) => <Panel as="section" key={chapters[i]}>
           <h2 id={'chapter-' + i} tabIndex={-1}><span>0{i + 1}</span>{chapters[i]}</h2>
           {body}
-        </section>)}
+        </Panel>)}
         <Links/>
       </div>
     </div>

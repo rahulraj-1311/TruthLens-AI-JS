@@ -1,5 +1,12 @@
 import React from 'react';
-import {CircleAlert, Info, X} from 'lucide-react';
+import {CircleAlert, Info, LoaderCircle, X} from 'lucide-react';
+import {useMotionActive} from './useMotionActive';
+
+export function BusyIcon({icon: Icon = LoaderCircle, size}) {
+  const ref = React.useRef(null);
+  const active = useMotionActive(ref);
+  return <Icon ref={ref} size={size} aria-hidden="true" className={active ? 'spin' : ''}/>;
+}
 
 export function Lens({size = 43, className = ''}) {
   return <img className={className} src="/lens.svg" width={size} height={size} alt=""/>;
@@ -13,9 +20,9 @@ export function Panel({as: Tag = 'div', className = '', ...props}) {
   return <Tag className={'card ' + className} {...props}/>;
 }
 
-export function Loading() {
+export function Loading({message}) {
   return <Panel className="empty" role="status">
-    <div className="skeleton"/><p>Loading workspace…</p>
+    <div className="skeleton"/><p>{message || 'Loading workspace'}…</p>
   </Panel>;
 }
 
@@ -46,6 +53,13 @@ export const labelClass = label => label === 'Likely Reliable' ? 'good'
 
 export function Status({label}) {
   return <span className={'badge ' + labelClass(label)}><i/>{label}</span>;
+}
+
+// Roll the real digits into place once, without interpolating scores.
+export function Counter({value}) {
+  return <span className="counter" key={value}>
+    {Array.from(value, (digit, index) => <span key={index} style={{'--digit': index}}>{digit}</span>)}
+  </span>;
 }
 
 export function Stat({icon: Icon, title, value, cls = '', detail}) {

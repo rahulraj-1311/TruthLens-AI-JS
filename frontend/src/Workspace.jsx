@@ -2,21 +2,14 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {
   Activity, ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, CircleAlert,
-  Download, ExternalLink, FileText, Globe, Info, Link2, LoaderCircle, LockKeyhole,
+  Download, ExternalLink, FileText, Globe, Info, Link2, LockKeyhole,
   MessageSquare, ScanSearch, Search, ShieldQuestion, Trash2
 } from 'lucide-react';
-import {Button, ErrorBox, Panel, labelClass} from './ui';
-
-function Hero() {
-  return <section className="investigation">
-    <img src="/evidence.jpg" width="1200" height="600" fetchPriority="high" alt=""/>
-    <div>
-      <div className="eyebrow">News intelligence</div>
-      <h1>Look beyond<br/>the <em>headline.</em></h1>
-      <p>Examine the language of a story, then check its claims against independent sources.</p>
-    </div>
-  </section>;
-}
+import {BusyIcon, Button, ErrorBox, Panel, labelClass} from './ui';
+import {Hero, usePanelReveal} from './Hero';
+import {Sculpture} from './Sculpture';
+import {AmbientMotion} from './Aurora';
+import {useMotionActive} from './useMotionActive';
 
 function ModeSwitch({mode, change, disabled}) {
   return <div className="mode-switch" data-mode={mode} role="group" aria-label="Input type">
@@ -42,6 +35,9 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
   const [result, setResult] = useState(null);
   const editor = useRef(null);
   const report = useRef(null);
+  const desk = useRef(null);
+  usePanelReveal(desk);
+  const words = text.match(/\S+/g)?.length || 0;
   const locked = Boolean(pending);
   const getting = pending === 'extract';
   const busy = pending === 'analyze';
@@ -109,9 +105,9 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
   }
 
   return <div className="news-workspace">
-    <Hero/>
+    <Hero editor={editor}/>
     {children}
-    <div className="desk">
+    <div className="desk" ref={desk}>
       <Panel as="section" className="editor">
         <div className="desk-heading">
           <h2>Analyze news</h2>
@@ -125,35 +121,41 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
           setMode(next);
         }}/>
         <form onSubmit={analyze} aria-busy={locked}>
-          {mode === 'url' && <div className="field source-entry">
-            <label htmlFor="url">Public HTTPS article URL</label>
-            <div className="inline-input">
-              <input id="url" type="url" placeholder="https://…" maxLength={2048} readOnly={locked}
-                aria-describedby="source-hint" value={url} onChange={e => {
-                  invalidate();
-                  setUrl(e.target.value);
-                  setExtracted(false);
-                }}/>
-              <Button disabled={!extractionEnabled || needsLogin || locked || !url.trim()} onClick={extract}>
-                {getting ? <LoaderCircle className="spin" size={16}/> : <Globe size={16}/>}
-                {getting ? 'Extracting…' : 'Extract'}
-              </Button>
+          <div className="source-entry" inert={mode !== 'url'}>
+            <div>
+              <div className="field">
+                <label htmlFor="url">Public HTTPS article URL</label>
+                <div className="inline-input">
+                  <input id="url" type="url" disabled={mode !== 'url'} placeholder="https://…" maxLength={2048} readOnly={locked}
+                    aria-describedby="source-hint" value={url} onChange={e => {
+                      invalidate();
+                      setUrl(e.target.value);
+                      setExtracted(false);
+                    }}/>
+                  <Button disabled={mode !== 'url' || !extractionEnabled || needsLogin || locked || !url.trim()} onClick={extract}>
+                    {getting ? <BusyIcon size={16}/> : <Globe size={16}/>}
+                    {getting ? 'Extracting…' : 'Extract'}
+                  </Button>
+                </div>
+                <small id="source-hint" role="status">
+                  {extracted ? 'Extracted. Review the text below before submitting.'
+                    : !extractionEnabled ? 'Automatic extraction is disabled on this host. Paste the text below and optionally attach its URL.'
+                    : needsLogin ? <><Link to="/login">Sign in</Link> to extract from supported sites, or paste the article text below.</>
+                    : <>{hosted && 'Only approved sites are supported. '}Extraction replaces the title and text. If the site blocks access, paste the text below.</>}
+                </small>
+                <ErrorBox error={sourceError}/>
+              </div>
             </div>
-            <small id="source-hint" role="status">
-              {extracted ? 'Extracted. Review the text below before submitting.'
-                : !extractionEnabled ? 'Automatic extraction is disabled on this host. Paste the text below and optionally attach its URL.'
-                : needsLogin ? <><Link to="/login">Sign in</Link> to extract from supported sites, or paste the article text below.</>
-                : <>{hosted && 'Only approved sites are supported. '}Extraction replaces the title and text. If the site blocks access, paste the text below.</>}
-            </small>
-            <ErrorBox error={sourceError}/>
-          </div>}
+          </div>
           <div className="field">
             <label htmlFor="article-title">Title <span>Optional</span></label>
             <input id="article-title" maxLength={180} value={title} readOnly={locked}
               placeholder="Name this analysis" onChange={e => { invalidate(); setTitle(e.target.value); }}/>
           </div>
           <div className="field">
-            <label htmlFor="article-text">Headline or article</label>
+            <label htmlFor="article-text">Headline or article
+              {words > 0 && <span aria-hidden="true">{words.toLocaleString()} {words === 1 ? 'word' : 'words'}</span>}
+            </label>
             <textarea ref={editor} id="article-text" required rows={7} maxLength={15000} readOnly={locked}
               value={text} aria-describedby="input-hint" onChange={e => { invalidate(); setText(e.target.value); }}
               placeholder={mode === 'url' && extractionEnabled && !needsLogin ? 'Extract an article or paste its text here…' : 'Paste an English headline or article here…'}/>
@@ -163,8 +165,8 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
             onChange={e => setSave(e.target.checked)}/> Save to my analysis history</label>
             : <p className="guest-note"><LockKeyhole size={14}/><span>Guest analyses aren’t saved. <Link to="/login">Sign in</Link> to keep a history.</span></p>}
           <ErrorBox error={error}/>
-          <Button className="analyze-button" variant="primary" type="submit" disabled={text.trim().length < 20 || locked}>
-            {busy ? <LoaderCircle className="spin" size={19}/> : <ScanSearch size={19}/>}
+          <Button className="analyze-button" aria-busy={busy} variant="primary" type="submit" disabled={text.trim().length < 20 || locked}>
+            {busy ? <Sweep/> : <ScanSearch size={19}/>}
             {busy ? 'Analyzing text…' : 'Analyze news'}<ArrowRight size={18}/>
           </Button>
         </form>
@@ -174,25 +176,36 @@ export function Workspace({api, user, toast, model, extractionEnabled, samples, 
           </button>)}
         </div>
       </Panel>
-      <div ref={report} className="report-slot" tabIndex={-1} role="region" aria-label="Analysis report">
-        <Report {...{result, user, toast, api, download, busy, model}}/>
+      <div ref={report} className="report-slot" tabIndex={-1} role="region" aria-label={result
+        ? 'Analysis report, ' + result.label + ', model confidence ' + result.confidence + '%'
+        : 'Analysis report'}>
+        <Report {...{result, user, toast, api, download, busy, model, error}}/>
       </div>
     </div>
   </div>;
 }
 
+// Mounted only during /analyze. These marks are decorative, never progress.
+function Sweep() {
+  const ref = useRef(null);
+  const visible = useMotionActive(ref);
+  const {paused} = React.useContext(AmbientMotion);
+  return <span ref={ref} aria-hidden="true" className="radar" data-running={visible && !paused}/>;
+}
+
 // SVG pathLength normalizes the painted arc to the API's percentage scale.
 function Dial({result}) {
-  return <div className={'score-dial ' + (result ? labelClass(result.label) : '')}>
-    <svg viewBox="0 0 200 200" fill="none" aria-hidden="true">
+  const tone = labelClass(result.label);
+  return <div className={'score-dial ' + tone}>
+    <Sculpture kind="lens" tone={tone}/>
+    <svg className="dial-face" viewBox="0 0 200 200" fill="none" aria-hidden="true">
       <circle cx="100" cy="100" r="94" pathLength="100" stroke="currentColor" strokeDasharray=".24 1.76" strokeWidth="6" opacity=".65"/>
       <circle cx="100" cy="100" r="81" stroke="var(--border)" strokeWidth="8"/>
-      {result && <circle className="score-arc" cx="100" cy="100" r="81" pathLength="100" transform="rotate(-90 100 100)"
-        strokeWidth="8" strokeLinecap="round" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100 - result.confidence}/>}
+      <circle className="score-arc" cx="100" cy="100" r="81" pathLength="100" transform="rotate(-90 100 100)"
+        strokeWidth="8" strokeLinecap="round" stroke="currentColor" strokeDasharray="100" strokeDashoffset={100 - result.confidence}/>
       <circle cx="100" cy="100" r="70" stroke="currentColor" opacity=".18"/>
     </svg>
-    {result ? <div><strong>{result.confidence}<span>%</span></strong><small>Model confidence</small></div>
-      : <ScanSearch size={51} strokeWidth={1.2}/>}
+    <div><strong>{result.confidence}<span>%</span></strong><small>Model confidence</small></div>
   </div>;
 }
 
@@ -200,9 +213,11 @@ function Findings({result}) {
   const tone = labelClass(result.label);
   const Symbol = tone === 'good' ? CheckCircle2 : tone === 'warn' ? CircleAlert : ShieldQuestion;
   return <div className="findings">
-    <div className={'prediction ' + tone}><Symbol size={19}/>{result.label}</div>
-    <Dial result={result}/>
-    <p className="score-note">Confidence is the higher of the two pattern scores. It cannot establish whether a claim is true.{result.demo && ' This is a demo model.'}</p>
+    <div className={'readout ' + tone}>
+      <div className={'prediction ' + tone}><Symbol size={19}/>{result.label}</div>
+      <Dial result={result}/>
+      <p className="score-note">Confidence is the higher of the two pattern scores. It cannot establish whether a claim is true.{result.demo && ' This is a demo model.'}</p>
+    </div>
     {Object.entries(result.probabilities).map(([key, value]) =>
       <div className="pattern" key={key}>
         <div>{key === 'reliable' ? 'Reliable pattern' : 'Misleading pattern'} <b>{value}%</b></div>
@@ -267,7 +282,7 @@ function FeedbackForm({api, result, toast}) {
   </>;
 }
 
-export function Report({result, user, toast, api, download, busy, model}) {
+export function Report({result, user, toast, api, download, busy, model, error}) {
   const name = result?.model || model?.selected_model;
   return <Panel as="section" className="assessment">
     <div className="desk-heading">
@@ -281,9 +296,10 @@ export function Report({result, user, toast, api, download, busy, model}) {
       <Verification result={result}/>
       {user && <FeedbackForm key={result.id} {...{api, result, toast}}/>}
     </> : <div className="awaiting" role="status">
-      <Dial/>
-      <h3>{busy ? 'Analyzing patterns…' : 'Ready to analyze'}</h3>
-      {busy ? <><div className="skeleton"/><div className="skeleton"/></>
+      <Sculpture kind="lens" tone={error ? 'error' : busy ? 'scan' : 'ready'}/>
+      <h3>{error ? 'Analysis unavailable' : busy ? 'Analyzing patterns…' : 'Ready to analyze'}</h3>
+      {error ? <p>Your draft is still here. Check the message in the editor and try again.</p>
+        : busy ? <p>Comparing the language in your text with patterns learned from training articles.</p>
         : <p>Submit a headline or article to see its classification, confidence score and verification links.</p>}
     </div>}
     <div className="report-meta">

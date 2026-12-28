@@ -4,12 +4,9 @@ import {
   ArrowRight, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, CircleAlert,
   Clock3, FileText, Gauge, Plus, RefreshCw, ShieldQuestion, Table2, ChartNoAxesColumn
 } from 'lucide-react';
-import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
-  ResponsiveContainer, Tooltip, XAxis, YAxis
-} from 'recharts';
-import {Button, ChartPanel, ErrorBox, Loading, Panel, Stat, Status, labelClass} from './ui';
-import './dashboard.css';
+import {BusyIcon, Button, Counter, ChartPanel, ErrorBox, Loading, Panel, Stat, Status, labelClass} from './ui';
+import './pages.css';
+import {Sculpture} from './Sculpture';
 
 const number = value => value.toLocaleString();
 const percent = value => value.toLocaleString(undefined, {maximumFractionDigits: 1}) + '%';
@@ -66,9 +63,10 @@ function Overview({user, health, refresh, loading}) {
       <h1>Welcome back, <em>{user.name.trim().split(/\s+/)[0]}.</em></h1>
       <div className="overview-meta"><ModelStatus health={health}/><span>Personal workspace</span></div>
     </div>
+    <Sculpture kind="core"/>
     <div className="overview-actions">
       <button className="icon" onClick={refresh} disabled={loading} aria-label="Refresh dashboard" title="Refresh dashboard">
-        <RefreshCw size={17} className={loading ? 'spin' : ''}/>
+        {loading ? <BusyIcon icon={RefreshCw} size={17}/> : <RefreshCw size={17}/>}
       </button>
       <Link className="button primary" to="/"><Plus size={18}/>New analysis</Link>
     </div>
@@ -76,57 +74,115 @@ function Overview({user, health, refresh, loading}) {
 }
 
 function Metrics({total, distribution, confidence, scope, history}) {
-  return <Panel as="section" className="metrics-strip" aria-label="Saved analysis totals">
-    <Stat icon={FileText} title="Total saved" value={number(total)}/>
+  return <section className="metrics-strip" aria-label="Saved analysis totals">
+    <Stat icon={FileText} title="Total saved" value={<Counter value={number(total)}/>}/>
     {distribution.map(({label, count, tone}) =>
-      <Stat key={label} icon={icons[tone]} title={label} value={number(count)} cls={tone}/>
+      <Stat key={label} icon={icons[tone]} title={label} value={<Counter value={number(count)}/>} cls={tone}/>
     )}
-    <Stat icon={Gauge} title="Avg. confidence" value={history?.loading ? '…' : confidence.mean}
+    <Stat icon={Gauge} title="Avg. confidence" value={history?.loading && !history.data ? '…' : <Counter value={confidence.mean}/>}
       detail={scope}/>
-  </Panel>;
+  </section>;
 }
 
-function ChartTip({active, payload}) {
-  const row = payload?.[0]?.payload;
-  if (!active || !row) return null;
-  return <div className="chart-tip" role="status">
-    <span>{row.label}</span>
-    <strong>{number(row.count)} {row.count === 1 ? 'analysis' : 'analyses'}</strong>
-  </div>;
+// Five bins or seven days share one plot. Use percentages so resizing needs
+// neither a measurement pass nor a new chart instance.
+function useChartCursor(rows) {
+  const [cursor, setIndex] = useState(null);
+  const index = rows[cursor] ? cursor : null;
+  const keyboard = React.useRef(false);
+  function dismiss() {
+    keyboard.current = false;
+    setIndex(null);
+  }
+  const controls = {
+    tabIndex: 0, role: 'group',
+    onBlur: dismiss,
+    onPointerLeave: event => { if (!keyboard.current && event.pointerType !== 'touch') dismiss(); },
+    onFocus: () => setIndex(i => i ?? 0),
+    onKeyDown(event) {
+      const last = rows.length - 1;
+      const next = {
+        ArrowRight: index == null ? 0 : Math.min(index + 1, last),
+        ArrowLeft: index == null ? last : Math.max(0, index - 1),
+        Home: 0, End: last, Escape: null
+      };
+      if (!Object.hasOwn(next,event.key)) return;
+      event.preventDefault();
+      keyboard.current = true;
+      setIndex(next[event.key]);
+    }
+  };
+  const row = index == null ? null : rows[index];
+  const tip = <div role="status" className="chart-tip">{row && <>
+    <span>{row.label}</span><strong>{number(row.count)} {row.count === 1 ? 'analysis' : 'analyses'}</strong>
+  </>}</div>;
+  function target(i) {
+    const select = () => {
+      keyboard.current = false;
+      if (index !== i) setIndex(i);
+    };
+    // Scrolling a focused plot into view can fire pointerenter under a
+    // stationary mouse. Keep the arrow-key selection until a real move.
+    return {onPointerDown: select, onPointerMove: e => {
+      if (!keyboard.current || e.movementX || e.movementY) select();
+    }};
+  }
+  return {controls, target, tip, index};
 }
 
-function Timeline({rows, histogram}) {
-  const Chart = histogram ? BarChart : AreaChart;
-  const tick = {fontSize: 11, fill: 'var(--muted)'};
-  return <div className="timeline">
-    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-      <Chart data={rows} margin={{left: 0, right: 12, top: 12, bottom: 0}} accessibilityLayer
-        title={histogram ? 'Saved analyses by confidence range' : 'Saved analyses by UTC day'}>
+const Timeline = React.memo(function Timeline({rows, histogram}) {
+  const {controls, target, tip, index} = useChartCursor(rows);
+  const max = Math.max(1,...rows.map(row => row.count));
+  const step = Math.ceil(max / 4);
+  const ticks = Math.ceil(max / step);
+  const width = 100 / (rows.length - (histogram ? 0 : 1));
+  const points = rows.map((row,i) => ({
+    x: (i + (histogram ? .5 : 0)) * width,
+    y: 100 - row.count / (ticks * step) * 100
+  }));
+  const path = points.map(({x,y}) => x + ',' + y).join(' ');
+  return <div className="timeline" {...controls}
+    aria-label={(histogram ? 'Confidence ranges' : 'Activity by UTC day') + '. Use left and right arrows to explore.'}>
+    <div className={histogram ? 'plot histogram' : 'plot'} style={{left: Math.max(30,number(ticks*step).length*8+15)}}>
+      {Array.from({length: ticks+1}, (_,i) =>
+        <span key={i} className="grid-line" style={{bottom: i/ticks*100+'%'}}><span>{number(i*step)}</span></span>)}
+      {points.map(({x},i) => <span key={i} className="tick" style={{left:x+'%'}}>{rows[i].tick}</span>)}
+      <svg width="100%" height="100%" aria-hidden="true">
         <defs>
+          <linearGradient id="bar-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor="var(--accent)"/><stop offset="100%" stopColor="var(--info)" stopOpacity=".72"/>
+          </linearGradient>
           <linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity=".29"/>
+            <stop stopColor="var(--accent)" stopOpacity=".45"/>
+            <stop offset="68%" stopColor="var(--info)" stopOpacity=".12"/>
             <stop offset="100%" stopColor="var(--accent)" stopOpacity=".01"/>
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5"/>
-        <XAxis dataKey="tick" tick={tick} tickLine={false} axisLine={false} interval={0} tickMargin={9}
-          angle={histogram ? -43 : 0} textAnchor={histogram ? 'end' : 'middle'} height={histogram ? 60 : 32}/>
-        <YAxis allowDecimals={false} width="auto" tick={tick} axisLine={false} tickLine={false} tickMargin={9}/>
-        <Tooltip content={<ChartTip/>} cursor={histogram ? {fill: 'var(--surface-3)'} : {stroke: 'var(--muted)'}} isAnimationActive={false}/>
-        {histogram
-          ? <Bar dataKey="count" name="Saved" fill="var(--accent)" radius={[4,4,0,0]} maxBarSize={52} isAnimationActive={false}/>
-          : <Area type="linear" dataKey="count" name="Saved" stroke="var(--accent)" strokeWidth={2.5}
-              fill="url(#activity-fill)" dot={{r: 4, strokeWidth: 2, fill: 'var(--surface)'}}
-              activeDot={{r: 5}} isAnimationActive={false}/>}
-      </Chart>
-    </ResponsiveContainer>
+        {histogram ? <g className="bars">{points.map(({x,y},i) =>
+          <rect key={i} x={x+'%'} y={y+'%'} height={100-y+'%'} rx="7"
+            fill={index===i ? 'var(--accent)' : 'url(#bar-fill)'}/>)}</g>
+          : <g className="activity">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polygon points={'0,100 '+path+' 100,100'} fill="url(#activity-fill)"/>
+              <polyline points={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>
+            </svg>
+            {points.map(({x,y},i) => <circle key={i} cx={x+'%'} cy={y+'%'} r={index===i ? 6 : 4}
+              fill={index===i ? 'var(--accent)' : 'var(--surface)'} stroke="var(--accent)" strokeWidth="2"/>)}
+          </g>}
+        {points.map(({x},i) => <rect key={i} {...target(i)} x={Math.max(0,x-width/2)+'%'} width={(!histogram && (i===0 || i===rows.length-1) ? width/2 : width)+'%'} height="100%"
+          fill={histogram && index===i ? 'var(--sea)' : 'transparent'}/>)}
+        {!histogram && points[index] && <line x1={points[index].x+'%'} x2={points[index].x+'%'} y2="100%"
+          stroke="var(--accent)" strokeDasharray="4 4" pointerEvents="none"/>}
+      </svg>
+      {tip}
+    </div>
   </div>;
-}
+});
 
 function Trends({daily, confidence, scope, history, refresh}) {
   const [histogram, setHistogram] = useState(false);
   const [table, setTable] = useState(false);
-  const days = activityDays(daily);
+  const days = React.useMemo(() => activityDays(daily), [daily]);
   const rows = histogram ? confidence.bins : days;
   const weekly = days.reduce((sum, row) => sum + row.count, 0);
   const description = histogram ? 'Model confidence (%) · ' + scope
@@ -142,31 +198,38 @@ function Trends({daily, confidence, scope, history, refresh}) {
         {table ? <ChartNoAxesColumn size={17}/> : <Table2 size={17}/>}
       </button>
     </div>
-    {histogram && history?.loading ? <div className="skeleton" role="status" aria-label="Loading scores"/>
+    {histogram && history?.loading && !history.data ? <div className="skeleton" role="status" aria-label="Loading scores"/>
       : histogram && history?.error ? <><ErrorBox error={history.error}/><Button onClick={refresh}>Retry</Button></>
       : table ? <table className="trend-table" aria-label={histogram ? 'Confidence distribution' : 'Analysis activity'}>
           <thead><tr><th>{histogram ? 'Confidence' : 'Date (UTC)'}</th><th>Saved</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.label}><td>{row.label}</td><td>{number(row.count)}</td></tr>)}</tbody>
         </table>
       : !histogram && !weekly ? <div className="quiet-week"><Clock3/><p>No analyses saved in the last seven days.</p></div>
-      : <Timeline key={String(histogram)} rows={rows} histogram={histogram}/>}
+      : <Timeline key={histogram} rows={rows} histogram={histogram}/>}
   </ChartPanel>;
 }
 
-function Distribution({distribution, total}) {
+const Distribution = React.memo(function Distribution({distribution, total}) {
   const visible = distribution.filter(row => row.count > 0);
-  return <ChartPanel title="Classification mix" description="All saved predictions">
+  const {controls, target, tip, index} = useChartCursor(visible);
+  let offset = 0;
+  return <ChartPanel title="Classification mix" description="Saved model predictions. Verify claims independently.">
     <div className="mix-plot">
-      <div className="mix-ring">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart title="Classification distribution" accessibilityLayer>
-            <Pie data={visible} dataKey="count" nameKey="label" innerRadius="72%" outerRadius="96%"
-              startAngle={90} endAngle={-270} stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}>
-              {visible.map(row => <Cell key={row.label} fill={colors[row.tone]}/>)}
-            </Pie>
-            <Tooltip content={<ChartTip/>} isAnimationActive={false}/>
-          </PieChart>
-        </ResponsiveContainer>
+      <div className="mix-ring" {...controls} aria-label="Classification distribution. Use left and right arrows to explore.">
+        <svg viewBox="0 0 174 174" height="174" width="174" aria-hidden="true">
+          <g transform="rotate(-90 87 87)" fill="none" strokeWidth="20">
+            {visible.map((row, i) => {
+              const size = row.count / total * 100;
+              const start = offset;
+              offset += size;
+              const gap = visible.length === 1 ? 0 : Math.min(.4, size/10);
+              return <circle key={row.label} {...target(i)} cx="87" cy="87" r="69" pathLength="100"
+                stroke={colors[row.tone]} strokeDasharray={size-gap+' 100'} strokeDashoffset={-start}
+                opacity={index == null || index===i ? 1 : .55}/>;
+            })}
+          </g>
+        </svg>
+        {tip}
         <div><strong>{number(total)}</strong><small>Saved</small></div>
       </div>
       <ul className="mix-key">
@@ -177,7 +240,7 @@ function Distribution({distribution, total}) {
       </ul>
     </div>
   </ChartPanel>;
-}
+});
 
 function Recent({items}) {
   return <Panel as="section" className="dispatches">
@@ -226,15 +289,20 @@ function ModelSummary({modelState, health, refresh}) {
 
 export default function Dashboard({user, health, modelState, summary, total, labels, history, refresh}) {
   const {data, loading, error} = summary;
-  const distribution = labels.map(label => ({
+  // Keep charts mounted during a refresh. Other service updates should not
+  // rebuild chart data or restart an entrance while someone is reading it.
+  const distribution = React.useMemo(() => labels.map(label => ({
     label, tone: labelClass(label), count: data?.counts.find(row => row.label === label)?.count ?? 0
-  }));
-  const confidence = confidenceSummary(history ? history.data?.items ?? [] : data?.recent ?? []);
+  })), [labels, data?.counts]);
+  const scores = history ? history.data?.items : data?.recent;
+  const confidence = React.useMemo(() => confidenceSummary(scores ?? []), [scores]);
   const scope = history?.loading ? 'Loading scores…' : history?.error ? 'Scores unavailable'
     : confidence.size < total ? 'Latest ' + number(confidence.size) + ' saved' : 'All saved analyses';
-  return <div className="intelligence">
+  return <div className="intelligence" aria-busy={Boolean(loading || history?.loading)}>
     <Overview {...{user, health, refresh}} loading={loading || health.loading || modelState.loading || history?.loading}/>
-    {loading ? <Loading/> : error ? <div><ErrorBox error={error}/><Button onClick={refresh}>Retry</Button></div>
+    {loading && !data ? <Loading message="Loading your dashboard"/> : error ? <Panel className="empty">
+      <h2>Dashboard unavailable</h2><ErrorBox error={error}/><Button onClick={refresh}>Retry</Button>
+    </Panel>
       : <>
         {total > 0 && <>
           <Metrics {...{total, distribution, confidence, scope, history}}/>
@@ -249,7 +317,7 @@ export default function Dashboard({user, health, modelState, summary, total, lab
               <BookOpen size={36} strokeWidth={1.25}/>
               <h2>Your archive is empty</h2>
               <p>Analyze a headline or article with “Save to my analysis history” selected. Your activity and classification breakdown will appear here.</p>
-              <Link className="button neutral" to="/">Analyze your first article <ArrowRight size={16}/></Link>
+              <Link className="button primary" to="/">Analyze your first article <ArrowRight size={16}/></Link>
             </Panel>}
           <ModelSummary {...{modelState, health, refresh}}/>
         </div>

@@ -13,21 +13,22 @@
   grid-template-columns: 1.35fr 1fr;
   align-items: center;
   padding: 0 var(--lab-pad) 0 3.3cqw;
-  background: linear-gradient(110deg, var(--surface), var(--surface-3));
+  background: radial-gradient(ellipse at 88% 100%, var(--teal), transparent 52%),
+    radial-gradient(ellipse at 64% 0, var(--violet), transparent 50%), var(--panel);
   overflow: hidden;
 }
 .lab-hero > div { padding-block: 28px }
 .lab-hero h1 { font-size: clamp(36px, 5.4cqw, 78px); letter-spacing: -.055em; line-height: 1.08 }
 .lab-hero em { color: var(--accent) }
 .lab-hero p { margin-top: 12px; overflow-wrap: anywhere }
-.lab-status, .lab-status span, .lab-heading, .lab-heading > span, .measure-plot li,
+.lab-status, .lab-status span, .lab-heading, .lab-heading > span,
 .matrix-meta, .lab-counts > div, .lab-notes a {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 .lab-status { margin-top: 14px; font-size: 13px }
-.lab-status i, .measure-plot i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
+.lab-status i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
 .lab-status button { border-color: var(--border) }
 .lab-diagram {
   width: 100%;
@@ -35,11 +36,15 @@
   color: var(--accent);
   filter: drop-shadow(0 8px 6px #0002);
 }
-.lab-plane { fill: var(--surface-2) }
+.lab-hero figure { margin: 0; text-align: center; padding-block: 12px }
+.lab-hero figcaption { color: var(--dim); font-size: 11px; letter-spacing: .08em }
+.lab-plane { fill: url(#glass-plane) }
+.lab-layer:nth-last-child(2) { color: var(--info) }
+.lab-sparks { opacity: .7; animation: settle 1.6s var(--ease) }
 .lab-diagram text { font: 600 11px var(--sans); letter-spacing: 1px }
-.lab-diagram > g { animation: settle var(--reveal) var(--ease) backwards }
-.lab-diagram > g:nth-last-child(2) { animation-delay: 80ms }
-.lab-diagram > g:last-child { animation-delay: 160ms }
+.lab-layer { animation: settle var(--reveal) var(--ease) backwards }
+.lab-diagram > g:nth-last-child(2) { animation-delay: var(--stagger) }
+.lab-diagram > g:last-child { animation-delay: calc(2 * var(--stagger)) }
 @keyframes settle { from { opacity: 0; translate: 0 -12px } }
 
 .lab-performance, .lab-matrix, .lab-dataset, .lab-failure { padding: var(--lab-pad, 24px) }
@@ -50,9 +55,10 @@
 .metric-picker {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--bg);
+  gap: 8px;
+  padding: 6px;
   border: var(--line);
-  border-radius: 11px;
+  border-radius: 16px;
   margin: 14px 0 24px;
 }
 .metric-picker button {
@@ -61,8 +67,8 @@
   gap: 6px;
   text-align: left;
   font-size: 13px;
-  border: 0;
-  background: none;
+  border: var(--line);
+  background: var(--panel);
   padding: 16px clamp(10px, 2cqw, 28px);
   border-radius: 9px;
   transition: background var(--fast), box-shadow var(--fast);
@@ -79,28 +85,65 @@
 .metric-picker [aria-pressed=true] {
   background: var(--surface-3);
   color: var(--text);
-  box-shadow: inset 0 -3px var(--accent);
+  box-shadow: var(--rim), inset 0 -3px var(--accent);
 }
 .metric-picker [aria-pressed=true] strong, .lab-performance .lab-leader { color: var(--accent) }
 #model-comparison { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--lab-pad); align-items: center }
 .measure-copy p { font-size: 13px; margin-top: 9px }
 .lab-leader { font-weight: 600 }
 .measure-plot { min-width: 0; padding-left: var(--lab-pad); border-left: var(--line) }
-.measure-plot ul { margin: 0 0 8px; padding: 0; font-size: 13px }
-.measure-plot li { margin-bottom: 5px }
-.measure-plot b { margin-left: auto }
-.lab-bars { height: 95px; animation: rise var(--reveal) var(--ease) }
-.lab-bars :focus-visible { outline: var(--focus) }
-.lab-tip {
+.lab-bars { margin: 0; padding: 0; list-style: none }
+.lab-bars li { position: relative }
+.lab-bars button {
   display: grid;
-  background: var(--surface-2);
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  padding: 8px 0;
+  text-align: left;
   color: var(--text);
-  padding: 8px 12px;
+  background: none;
+  border: 0;
+  width: 100%;
+  font-size: 13px;
+}
+.rate-track {
+  grid-column: 1 / -1;
+  height: 12px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(90deg, var(--well) 0 calc(25% - 1px), var(--border) 0 25%);
+}
+.rate-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(110deg, var(--highlight), transparent), currentColor;
+  border-radius: inherit;
+  transform-origin: left;
+  transition: transform var(--reveal) var(--ease);
+}
+.revealed .rate-track i, .revealed .split-scale i { animation: extend-score var(--scene) var(--ease) }
+.lab-bars button:is(:hover,:focus-visible) i { box-shadow: 0 0 14px var(--highlight) }
+.rate-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim) }
+.lab-bars[data-dismissed=false] li:has(:focus-visible) .lab-tip,
+.lab-bars[data-dismissed=false]:not(:has(:focus-visible)) li:hover .lab-tip { display: grid }
+@media (pointer: coarse) {
+  .lab-bars[data-dismissed=false] li:focus-within .lab-tip { display: grid }
+}
+.lab-tip {
+  position: absolute;
+  z-index: 2;
+  bottom: 90%;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  display: none;
+  padding: 10px 14px;
   font-size: 12px;
   border: var(--line);
-  border-radius: 8px;
-  box-shadow: var(--shadow);
+  border-radius: 10px;
+  color: var(--muted);
 }
+.lab-tip strong { color: var(--text) }
 
 .matrix-pair, .lab-dataset, .lab-notes > div {
   display: grid;
@@ -108,10 +151,11 @@
   gap: 20px;
 }
 .matrix-pair { margin-top: 18px }
-.lab-matrix h3 { font-size: 18px }
+.lab-matrix h3 { font: 500 clamp(22px, 2.4cqw, 30px) var(--serif) }
+.lab-matrix button[aria-pressed=true] { box-shadow: inset 0 0 0 1px currentColor, var(--rim) }
 .matrix-meta { flex-wrap: wrap; margin-block: 8px 20px; color: var(--muted); font-size: var(--fine) }
 .matrix-meta b { margin-left: auto; color: var(--text); font-size: 15px }
-.matrix-meta span:nth-child(2) { color: var(--accent); font-weight: 600 }
+.matrix-meta > span:nth-child(2) { color: var(--accent); font-weight: 600 }
 .lab-matrix table { border-collapse: separate; border-spacing: 4px; table-layout: fixed; white-space: normal }
 .lab-matrix :is(th,td) {
   background: none;
@@ -133,7 +177,7 @@
   gap: 7px;
   border-radius: 7px;
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  background: color-mix(in srgb, currentColor calc(5% + var(--heat) * 23%), var(--surface));
+  background: var(--sheen), color-mix(in srgb, currentColor calc(5% + var(--heat) * 23%), var(--surface));
   transition: border-color var(--fast), transform var(--duration) var(--spring);
 }
 .lab-matrix button:hover, .lab-matrix button:focus-visible { border-color: currentColor; transform: translateY(-2px) }
@@ -141,37 +185,65 @@
 .lab-matrix p { font-size: 13px; margin-top: 12px; min-height: 3.3em }
 .lab-dataset {
   grid-template-columns: 1.3fr 1fr;
-  background: var(--glass);
   align-items: center;
   gap: var(--lab-pad);
 }
 .lab-dataset p { margin-top: 12px; font-size: 13px; overflow-wrap: anywhere }
-.lab-counts { background: var(--surface-2); padding: 6px var(--lab-pad); border: var(--line); border-radius: 10px }
+.lab-counts { background: var(--well); box-shadow: var(--rim); padding: 6px var(--lab-pad); border: var(--line); border-radius: 10px }
 .lab-counts > div { justify-content: space-between; padding-block: 12px }
 .lab-counts > div + div { border-top: var(--line) }
 .lab-counts span { font-size: 13px; color: var(--muted) }
 .lab-counts strong { color: var(--accent); font-size: 25px; font-weight: 550 }
 .lab-counts .split-scale { padding: 0; height: 7px; background: var(--info); border-radius: 4px; overflow: hidden }
 .split-scale i { height: 100%; background: var(--accent) }
-.lab-method > p { margin-top: 10px }
+.lab-method { padding: var(--lab-pad) }
 .lab-method ol {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 20px;
   list-style: none;
-  margin: 22px 0 0;
+  margin: 20px 0;
   padding: 0;
+  gap: 9px;
 }
-.lab-method li { border-top: 1px solid var(--control-edge); padding-top: 14px }
-.lab-method li svg { color: var(--accent) }
-.lab-method li h3 { font-size: 15px; margin: 10px 0 6px }
-.lab-method li p { font-size: 13px }
+.lab-method button {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  padding: 14px 3px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  border-radius: 12px;
+  border: var(--line);
+  background: var(--well);
+  transition: border-color var(--duration), color var(--duration);
+}
+.lab-method li { position: relative }
+.lab-method li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 9px;
+  border-top: 1px solid var(--control-edge);
+}
+.lab-method li:has([aria-pressed=true])::after { border-color: var(--accent); box-shadow: 0 0 5px var(--accent) }
+.lab-method button:hover { border-color: var(--accent) }
+.lab-method button[aria-pressed=true] { background: var(--selected); color: var(--accent); box-shadow: var(--rim) }
+.lab-method.revealed li { animation: rise var(--reveal) var(--ease) backwards }
+.lab-method.revealed li:nth-child(n+3) { animation-delay: var(--stagger) }
+.lab-method.revealed li:nth-child(n+5) { animation-delay: calc(2 * var(--stagger)) }
+#pipeline-step { border-left: 2px solid var(--accent); padding-left: 16px }
+#pipeline-step p { margin-block: 6px }
+#pipeline-step a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px }
+#pipeline-step h3, .measure-copy h3 { animation: rise var(--duration) var(--ease) }
 .lab-notes { border-top: var(--line); padding-top: 24px }
 .lab-notes > div { margin-top: 18px; gap: var(--lab-pad) }
 .lab-notes p, .lab-notes a { margin-top: 12px }
 .lab-notes a { font-weight: 600; width: fit-content }
 @container (max-width: 980px) {
   .lab-method ol { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .lab-method li::after { display: none }
   .lab-matrix { padding: 16px }
   .lab-matrix button { flex-direction: column; gap: 3px }
   .lab-matrix th { font-size: 11px }
@@ -194,11 +266,11 @@
   .lab-diagram { height: 140px; margin: 4px auto 0 }
   .metric-picker { grid-template-columns: 1fr 1fr; margin-block: 14px 20px }
   .metric-picker button { font-size: 12px; padding-block: 13px }
-  .measure-plot li { font-size: 12px; gap: 5px }
+  .lab-bars button { font-size: 12px }
   .lab-matrix p { min-height: 0 }
 }
 @container (max-width: 365px) {
-  .lab-method ol { grid-template-columns: 1fr }
+  .lab-method button { font-size: 12px }
   .lab-matrix { padding: 12px }
   .lab-matrix button { flex-direction: column }
   .lab-matrix th { font-size: 10px }

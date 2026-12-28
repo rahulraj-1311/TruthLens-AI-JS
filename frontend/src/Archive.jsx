@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import {Button, ErrorBox, Loading, Panel, Status, labelClass} from './ui';
 import {Report} from './Workspace';
-import './archive.css';
+import './pages.css';
+import {Sculpture} from './Sculpture';
 
 const pageSize = 10;
 const scanSize = 5;
@@ -101,23 +102,49 @@ function Controls({filters, change, labels, clear}) {
   </div>;
 }
 
-function Excerpt({text, query}) {
-  const index = Math.max(0, text.toLowerCase().indexOf(query));
+function Excerpt({text, query, expanded}) {
+  const excerpt = useRef(null);
+  const previous = useRef(false);
+  // Let the list reflow once. Animate the displacement of the visible rows
+  // instead of recalculating the grid on every frame of the disclosure.
+  React.useLayoutEffect(() => {
+    const changed = previous.current !== expanded;
+    previous.current = expanded;
+    if (!changed) return;
+    const block = excerpt.current;
+    const row = block.closest('.archive-row');
+    if (query || !row?.animate || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    const style = getComputedStyle(block);
+    const timing = {duration: parseFloat(style.getPropertyValue('--duration')), easing: style.getPropertyValue('--ease').trim()};
+    const dy = block.firstElementChild.offsetHeight * (expanded ? -1 : 1);
+    const moving = [block.nextElementSibling];
+    for (let sibling = row.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
+      if (sibling.getBoundingClientRect().top > innerHeight + Math.abs(dy)) break;
+      moving.push(sibling);
+    }
+    const animations = moving.filter(Boolean).map(el => el.animate(
+      [{translate: '0 ' + dy + 'px'}, {translate: '0 0'}], timing
+    ));
+    return () => animations.forEach(animation => animation.cancel());
+  }, [expanded, query]);
+  const index = query ? Math.max(0, text.toLowerCase().indexOf(query)) : 0;
   const start = Math.max(0, index - 65);
   const end = start + 240;
-  return <p className="archive-excerpt">{start > 0 && '…'}{text.slice(start, end)}{text.length > end && '…'}</p>;
+  return <div ref={excerpt} className="archive-excerpt" aria-hidden={!expanded}>
+    <div><p>{start > 0 && '…'}{text.slice(start, end)}{text.length > end && '…'}</p></div>
+  </div>;
 }
 
-function ArchiveRow({item, text, query, load, pending, requestDelete}) {
+const ArchiveRow = React.memo(function ArchiveRow({item, text, query, load, pending, requestDelete, index}) {
   const [show, setShow] = useState(false);
   const path = '/history/' + item.id;
   const textMatch = query && text?.toLowerCase().includes(query);
   const expanded = Boolean(text && (show || textMatch));
-  return <li className="archive-row">
+  return <li className="archive-row" style={{'--row': Math.min(index, 5)}}>
     <div className="archive-story">
       <Link className="archive-title" to={path}>{item.title}</Link>
       <Source url={item.source_url}/>
-      {expanded && <Excerpt text={text} query={query}/>}
+      {text && <Excerpt text={text} query={query} expanded={expanded}/>}
       {!textMatch &&
         <button className="preview-trigger" aria-expanded={expanded}
           aria-label={(expanded ? 'Hide preview for ' : 'Preview text for ') + item.title}
@@ -138,10 +165,10 @@ function ArchiveRow({item, text, query, load, pending, requestDelete}) {
     <div className="archive-actions">
       <Link className="icon" to={path} title="Open report" aria-label={'Open report for ' + item.title}><ArrowUpRight size={18}/></Link>
       <button className="icon remove-record" title="Delete analysis" aria-label={'Delete analysis for ' + item.title}
-        onClick={() => requestDelete(item)}><Trash2 size={16}/></button>
+        onClick={event => requestDelete(item, event.currentTarget)}><Trash2 size={16}/></button>
     </div>
   </li>;
-}
+});
 
 function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, download, requestDelete}) {
   const [pending, setPending] = useState(null);
@@ -154,7 +181,7 @@ function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, 
     setPending(null);
   }
   // The list API contains metadata only. Fetch text on request, never on every keystroke.
-  async function load(records) {
+  const load = React.useCallback(async records => {
     if (scan.current && !scan.current.signal.aborted) return;
     const controller = new AbortController();
     scan.current = controller;
@@ -175,7 +202,7 @@ function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, 
         setPending(null);
       }
     }
-  }
+  }, [api, setTexts]);
   const change = patch => {
     stop();
     setError('');
@@ -184,11 +211,11 @@ function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, 
   const clear = () => change(defaults);
   const query = normalize(filters.query);
   const invalid = filters.from && filters.to && filters.from > filters.to;
-  const eligible = items.filter(item => {
+  const eligible = React.useMemo(() => items.filter(item => {
     const day = item.created_at.slice(0, 10);
     return (!filters.label || item.label === filters.label) &&
       (!filters.from || day >= filters.from) && (!filters.to || day <= filters.to);
-  }).sort(orderRecords(filters.order));
+  }).sort(orderRecords(filters.order)), [items, filters.label, filters.from, filters.to, filters.order]);
   const remaining = eligible.filter(item => !texts[item.id]);
   const matches = eligible.filter(item => !query || normalize(item.title).includes(query)
     || item.source_url?.toLowerCase().includes(query) || texts[item.id]?.toLowerCase().includes(query));
@@ -209,6 +236,7 @@ function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, 
         <p>{items.length === 500 ? 'Latest 500 saved analyses only. Older records are outside this view.'
           : items.length.toLocaleString() + (items.length === 1 ? ' saved analysis' : ' saved analyses')}</p>
       </div>
+      <Sculpture kind="files"/>
       <div className="archive-actions">
         <Button disabled={!matches.length} onClick={() => download('truthlens-history.json', JSON.stringify(matches, null, 2))}
           title="Export all matching record summaries as JSON"><Download size={16}/>Export JSON</Button>
@@ -218,7 +246,7 @@ function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, 
     {!items.length ? <Panel className="archive-empty">
       <ArchiveIcon size={34}/><h2>No saved analyses</h2>
       <p>Select “Save to my analysis history” when analyzing a headline or article to keep its report here.</p>
-      <Link to="/">Start an analysis <ArrowUpRight size={16}/></Link>
+      <Link className="button primary" to="/">Start an analysis <ArrowUpRight size={16}/></Link>
     </Panel> : <Panel as="section" className="archive-index" aria-label="Saved analyses">
       <Controls {...{filters, change, labels, clear}}/>
       {invalid && <ErrorBox error="Choose an end date on or after the start date."/>}
@@ -237,10 +265,10 @@ function ArchiveList({items, labels, filters, setFilters, texts, setTexts, api, 
       </div>
       {matches.length ? <>
         <div className="archive-columns" aria-hidden="true">
-          <span>Article &amp; source</span><span>Classification</span><span>Confidence</span><span>Saved</span><span>Actions</span>
+          <span>Article &amp; source</span><span>Model label</span><span>Confidence</span><span>Saved</span><span>Actions</span>
         </div>
         <ol className="archive-records" start={start + 1}>
-          {visible.map(item => <ArchiveRow key={item.id} text={texts[item.id]} {...{item, query, load, pending, requestDelete}}/>)}
+          {visible.map((item, index) => <ArchiveRow key={item.id} index={index} text={texts[item.id]} {...{item, query, load, pending, requestDelete}}/>)}
         </ol>
         {pages > 1 && <nav className="archive-pages" aria-label="Archive pages">
           <Button disabled={page === 1} onClick={() => turn(page - 1)}><ChevronLeft size={16}/>Previous</Button>
@@ -291,15 +319,34 @@ export default function Archive({id, state, labels, reload, ...services}) {
   const [filters, setFilters] = useState(defaults);
   const [texts, setTexts] = useState({});
   const [deleting, requestDelete] = useState(null);
+  const [removed, setRemoved] = useState(null);
+  useEffect(() => { if (!state.loading) setRemoved(null); }, [state.loading]);
   const home = useRef(null);
   const trigger = useRef(null);
-  function openDialog(record) {
-    trigger.current = document.activeElement;
-    requestDelete(record);
+  const focusFrame = useRef(null);
+  const currentRoute = useRef(null);
+  React.useLayoutEffect(() => {
+    currentRoute.current = id;
+    return () => {
+      currentRoute.current = null;
+      cancelAnimationFrame(focusFrame.current);
+      trigger.current = null;
+    };
+  }, [id]);
+  function restoreFocus(element) {
+    cancelAnimationFrame(focusFrame.current);
+    focusFrame.current = requestAnimationFrame(() => {
+      if (element?.isConnected) element.focus({preventScroll: true});
+    });
   }
+  const openDialog = React.useCallback((record, button = document.activeElement) => {
+    cancelAnimationFrame(focusFrame.current);
+    trigger.current = button;
+    requestDelete(record);
+  }, []);
   function cancel() {
     requestDelete(null);
-    requestAnimationFrame(() => trigger.current?.focus());
+    restoreFocus(trigger.current);
   }
   useEffect(() => { requestDelete(null); }, [id]);
   // Reuse text already fetched when a report was opened from this archive.
@@ -311,6 +358,21 @@ export default function Archive({id, state, labels, reload, ...services}) {
   }, [id, state.data]);
   async function confirm(recordId) {
     await api('/history/' + recordId, 'DELETE', {});
+    if (currentRoute.current !== id || !home.current?.isConnected) return;
+    // Keep the current page mounted during refetch, excluding only a confirmed deletion.
+    if (!id) {
+      setRemoved(ids => [...(ids || []), recordId]);
+      const row = trigger.current?.closest('.archive-row');
+      if (row && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const shift = row.offsetHeight;
+        const style = getComputedStyle(row);
+        const duration = parseFloat(style.getPropertyValue('--duration'));
+        const easing = style.getPropertyValue('--ease').trim();
+        for (let next = row.nextElementSibling; next; next = next.nextElementSibling) {
+          next.animate?.([{transform: 'translateY(' + shift + 'px)'}, {transform: 'none'}], {duration, easing});
+        }
+      }
+    }
     requestDelete(null);
     setTexts(previous => {
       const next = {...previous};
@@ -320,16 +382,19 @@ export default function Archive({id, state, labels, reload, ...services}) {
     toast('Analysis deleted.');
     if (id) navigate('/history', {replace: true});
     else {
-      home.current?.focus({preventScroll: true});
       reload();
+      restoreFocus(home.current);
     }
   }
+  const items = state.data?.items;
+  const refreshing = state.loading && items && removed;
   return <div className="archive" ref={home} tabIndex={-1}>
-    {state.loading ? <Loading/> : state.error ? <div>
+    {state.loading && !refreshing ? <Loading message={id ? 'Loading saved report' : 'Loading your archive'}/> : state.error ? <Panel className="empty">
+      <h2>{id ? 'Report unavailable' : 'Archive unavailable'}</h2>
       <ErrorBox error={state.error}/>
       <div className="archive-actions"><Button onClick={reload}>Retry</Button>{id && <Link to="/history">Back to history</Link>}</div>
-    </div> : id ? <SavedReport record={state.data} {...services} requestDelete={openDialog}/>
-      : <ArchiveList items={state.data.items} {...services} {...{labels, filters, setFilters, texts, setTexts}} requestDelete={openDialog}/>}
+    </Panel> : id ? <SavedReport record={state.data} {...services} requestDelete={openDialog}/>
+      : <ArchiveList items={refreshing ? items.filter(item => !removed.includes(item.id)) : items} {...services} {...{labels, filters, setFilters, texts, setTexts}} requestDelete={openDialog}/>}
     {deleting && <DeleteDialog record={deleting} cancel={cancel} confirm={confirm}/>}
   </div>;
 }

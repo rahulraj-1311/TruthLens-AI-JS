@@ -1,11 +1,12 @@
 import React, {useState} from 'react';
 import {Link, Navigate, useLocation, useNavigate} from 'react-router-dom';
 import {
-  ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole,
+  ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LockKeyhole,
   LogOut, Mail, Monitor, ShieldCheck, UserRound
 } from 'lucide-react';
-import {Button, ErrorBox, Panel} from './ui';
-import './account.css';
+import {BusyIcon, Button, ErrorBox, Panel} from './ui';
+import './pages.css';
+import {Sculpture} from './Sculpture';
 
 const operations = {
   login: ['/auth/login', 'POST', 'Sign in', 'Signing in…', 'Welcome back.'],
@@ -51,7 +52,7 @@ function Field({name, id = name, label, icon: Icon, autoComplete, initial, error
         aria-describedby={error ? id + '-error' : hint ? id + '-hint' : undefined}/>
       {secret && <button type="button" className="icon reveal" aria-label={toggleLabel}
         title={toggleLabel} aria-controls={id} onClick={() => setVisible(!visible)}>
-        <Toggle size={18}/>
+        <Toggle size={18} aria-hidden="true"/>
       </button>}
     </div>
     {error ? <small id={id + '-error'} className="field-problem" role="alert">{error}</small>
@@ -138,8 +139,8 @@ function AccountForm({action, api, app, destination}) {
       <ErrorBox error={problem}/>
       {success && <div className="account-success" role="status"><CheckCircle2 size={17}/>{confirmation}</div>}
       <Button type="submit" variant="primary">
-        {busy && <LoaderCircle className="spin" size={17}/>}
-        {busy ? waiting : label}
+        {busy && <BusyIcon size={17}/>}
+        <span key={busy ? waiting : label}>{busy ? waiting : label}</span>
         {!busy && (registering || signingIn) && <ArrowRight size={17}/>}
       </Button>
     </fieldset>
@@ -155,8 +156,11 @@ function Profile({api, app}) {
       <h1>Account settings</h1>
     </header>
     <div className="settings-layout">
-      <aside className="account-summary">
-        <div className="profile-monogram">{user.name.charAt(0).toUpperCase()}</div>
+      <Panel as="aside" className="account-summary">
+        <div className="profile-orbit" aria-hidden="true">
+          <Sculpture kind="identity"/>
+          <div className="profile-monogram">{user.name.charAt(0).toUpperCase()}</div>
+        </div>
         <h2>{user.name}</h2>
         <p>{user.email}</p>
         <dl>
@@ -164,26 +168,26 @@ function Profile({api, app}) {
           <div><dt>Joined</dt><dd>{joined.toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'})}</dd></div>
         </dl>
         <Link to="/privacy">Privacy &amp; limitations <ArrowRight size={15}/></Link>
-      </aside>
-      <Panel className="settings-sections">
-        <section>
+      </Panel>
+      <div className="settings-sections">
+        <Panel as="section">
           <h2><UserRound size={21}/>Profile</h2>
           <p>This name appears in your workspace and dashboard.</p>
           <AccountForm action="name" {...{api, app}}/>
-        </section>
-        <section>
+        </Panel>
+        <Panel as="section">
           <h2><ShieldCheck size={21}/>Change password</h2>
           <p>Changing your password signs you out of other sessions. You’ll stay signed in here.</p>
           <AccountForm action="password" {...{api, app}}/>
-        </section>
-        <section className="session-section">
+        </Panel>
+        <Panel as="section" className="session-section">
           <h2><Monitor size={21}/>Current session</h2>
           <p>Sign out when you finish using a shared device.</p>
           <Button disabled={Boolean(accountBusy)} onClick={logout}>
-            <LogOut size={17}/>{accountBusy === 'logout' ? 'Signing out…' : 'Sign out'}
+            {accountBusy === 'logout' ? <><BusyIcon size={17}/>Signing out…</> : <><LogOut size={17}/>Sign out</>}
           </Button>
-        </section>
-      </Panel>
+        </Panel>
+      </div>
     </div>
   </div>;
 }
@@ -195,13 +199,16 @@ export default function Account({page, api, app}) {
   if (page === 'profile') return <Profile {...{api, app}}/>;
   if (app.user) return <Navigate to={destination} replace/>;
   const register = page === 'register';
+  const artwork = register ? 'shield' : destination === '/feedback' ? 'conversation'
+    : destination.startsWith('/history') ? 'files'
+    : from === '/dashboard' ? 'core' : 'shield';
   return <div className="account-entry">
     <Panel className={'account-split ' + page}>
-      <div className="account-art">
-        <img src={register ? '/reading-room.jpg' : '/camera.jpg'} width="768" height="1024" alt="" fetchPriority="high"/>
+      <div className="account-art account-scene">
+        <Sculpture kind={artwork}/>
         <div>
           <span>TruthLens AI</span>
-          <p>{register ? 'Build your archive.' : 'Think before you trust.'}</p>
+          <p>{register ? 'Build your archive.' : artwork === 'files' ? 'Revisit your reports.' : 'Think before you trust.'}</p>
         </div>
       </div>
       <section className="entry-body">
@@ -211,7 +218,7 @@ export default function Account({page, api, app}) {
         {!register && app.expired && <ErrorBox error="Your session ended. Sign in again to continue."/>}
         <AccountForm action={page} {...{api, app, destination}}/>
         <p className="entry-switch">{register ? 'Already have an account?' : 'New to TruthLens?'}{' '}
-          <Link to={register ? '/login' : '/register'} state={{from: destination}}>
+          <Link to={register ? '/login' : '/register'} state={from ? {from: destination} : null}>
             {register ? 'Sign in' : 'Create an account'}
           </Link>
         </p>

@@ -13,21 +13,29 @@
   z-index: 30;
 }
 .skip:focus { top: 1rem }
+.content:target:focus-visible { outline: var(--focus); outline-offset: -3px }
 .rail {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   padding: 0 var(--space-4) var(--space-4);
-  background: var(--sidebar);
+  background: var(--glass);
   border-right: var(--line);
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
   color: var(--text);
 }
 aside.rail {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: var(--offset);
+  --float: 9px;
+  inset: var(--float) auto var(--float) var(--float);
+  width: calc(var(--offset) - 2 * var(--float));
+  padding-inline: 8px;
+  border: var(--line);
+  border-radius: 22px;
+  background: var(--sheen), radial-gradient(ellipse at 0 40%, var(--wash), transparent 65%), var(--glass);
+  box-shadow: var(--rim), var(--shadow);
   transition: width var(--duration) var(--ease);
   z-index: 11;
 }
@@ -56,6 +64,7 @@ aside.rail {
   font: 400 12px var(--sans);
   letter-spacing: .018em;
 }
+.rail-hint { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
 .rail-label {
   display: flex;
   align-items: center;
@@ -83,11 +92,12 @@ aside.rail {
   white-space: nowrap;
   transition: background var(--fast), color var(--fast);
 }
-.nav-item svg { stroke-width: 1.65 }
+.nav-item svg { stroke-width: 1.65; transition: transform var(--duration) var(--spring), color var(--fast) }
 .nav-item:hover, .service-toggle:hover { background: var(--surface-2); color: var(--text) }
 .nav-item:hover, .brand:hover, .avatar:hover { text-decoration: none }
 .nav-item.active {
-  background: var(--surface-3);
+  background: var(--selected);
+  box-shadow: var(--rim), 0 4px 10px #08090f12;
   color: var(--text);
   font-weight: 650;
   border-color: color-mix(in srgb, var(--accent) 21%, transparent);
@@ -96,9 +106,11 @@ aside.rail {
   content: "";
   position: absolute;
   inset: 11px auto 11px -1px;
+  animation: slide-marker var(--reveal) var(--ease);
   width: 3px;
   border-radius: 2px;
   background: var(--accent);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 46%, transparent);
 }
 .nav-item.active svg, .join { color: var(--accent) }
 .rail-bottom { margin-top: auto; padding-top: 14px; border-top: var(--line) }
@@ -120,7 +132,7 @@ aside.rail {
 .compact aside :is(.brand span, .nav-item span, .rail-label) { display: none }
 .compact aside :is(.masthead, .nav-item) { justify-content: center; padding-inline: 0 }
 .compact aside nav + nav { border-top: var(--line); padding-top: var(--space-4) }
-.compact aside { gap: var(--space-4) }
+.compact aside { gap: var(--space-4); padding-inline: 7px }
 
 .main-shell {
   margin-left: var(--offset);
@@ -134,8 +146,8 @@ aside.rail {
   top: 0;
   z-index: 10;
   min-height: var(--header);
-  background: var(--glass);
-  backdrop-filter: blur(9px);
+  background: linear-gradient(105deg, var(--wash), transparent 45%, var(--sea)), var(--glass);
+  box-shadow: inset 0 -1px var(--gleam);
   border-bottom: var(--line);
   display: flex;
   align-items: center;
@@ -154,6 +166,10 @@ aside.rail {
 .topbar .icon, dialog .icon { flex: none; width: 40px; height: 40px }
 .breadcrumb .icon { margin-left: -8px }
 .top-actions { flex: none }
+.session-placeholder, .route-pending + footer { visibility: hidden }
+@media (min-width: 651px) {
+  .service-toggle span { min-width: 9em; text-align: left }
+}
 .top-actions .button { min-height: 38px; padding-inline: 15px }
 .service-toggle {
   background: none;
@@ -212,21 +228,29 @@ dialog {
   margin: 0;
   border: 0;
 }
-dialog .rail { height: 100% }
-dialog::backdrop { background: #060b09aa }
+.drawer { border-radius: 0 22px 22px 0; background: transparent }
+dialog .rail { height: 100%; border-radius: inherit; box-shadow: var(--rim) }
+@media (hover: hover) and (pointer: fine) and (update: fast) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) :is(.topbar, .service-sheet, .delete-dialog) { backdrop-filter: blur(6px) }
+}
+dialog::backdrop { background: #08090faa }
 
 @media (max-width: 1150px) {
   :root { --rail: 232px; --gutter: 24px }
   .rail { padding-inline: 12px }
+  aside.rail { --float: 6px; padding-inline: 6px }
   .nav-item { font-size: 13px }
   .breadcrumb span, .breadcrumb > svg { display: none }
 }
 @media (max-width: 900px) {
   :root { --header: 64px }
-  .main-shell { margin-left: 0 }
+  .main-shell { margin-left: 0; transition: none }
   aside.rail, .collapse { display: none }
   .mobile-menu { display: inline-flex }
   .mobile-brand { display: grid; place-items: center; flex: none; min-height: 40px; margin-right: 4px }
+}
+@media (pointer: coarse) {
+  .topbar { background: var(--overlay) }
 }
 @media (max-width: 650px) {
   :root { --gutter: 14px }
@@ -236,7 +260,6 @@ dialog::backdrop { background: #060b09aa }
   .service-toggle span, .top-actions .button svg { display: none }
   .top-actions .button { padding-inline: 10px }
   .content :is(input, textarea, select) { font-size: 16px }
-  .matrix b { padding-inline: 4px }
 }
 @media (max-width: 359px) {
   .top-actions, .breadcrumb { gap: 0 }

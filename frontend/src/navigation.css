@@ -1,0 +1,96 @@
+/* Allow a full-window crossfade only when switching themes. */
+:root:not(:active-view-transition-type(theme)) { view-transition-name: none }
+::view-transition { pointer-events: none }
+::view-transition-group(page) { animation: none }
+::view-transition-old(page) { animation: depart var(--fast) var(--ease) both }
+::view-transition-new(page) { animation: arrive var(--duration) var(--ease) calc(var(--step) / 2) both }
+.route-arrival { animation: arrive var(--duration) var(--ease) backwards }
+@keyframes depart { to { opacity: 0; transform: translateY(calc(-1 * var(--rise-distance))) } }
+@keyframes arrive { from { opacity: 0; transform: translateY(calc(2 * var(--rise-distance))) } }
+
+/* Stagger the leading sections only. */
+:is(.field-guide,.laboratory) > .revealed,
+:is(.support-centre, .archive, .intelligence, .account-settings) > :nth-child(-n+4),
+.account-split, .content > .page-head, .admin-stats, .admin-panel, .drawer[open] nav {
+  animation: rise var(--duration) var(--ease) backwards;
+}
+:is(.content > div, .drawer .rail) > :nth-child(2) { animation-delay: var(--step) }
+:is(.content > div, .drawer .rail) > :nth-child(3) { animation-delay: calc(2 * var(--step)) }
+:is(.content > div, .drawer .rail) > :nth-child(4) { animation-delay: calc(3 * var(--step)) }
+@keyframes slide-marker {
+  from { transform: translateY(var(--marker-from, 0)) scaleY(.55); opacity: .4 }
+}
+.nav-item.active svg { animation: select-icon var(--duration) var(--ease) }
+@keyframes select-icon { from { transform: scale(.86) rotate(-8deg) } }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .rail .nav-item:hover {
+    background-image: radial-gradient(80px circle at var(--spot, center), color-mix(in srgb, var(--accent) 14%, transparent), transparent);
+  }
+  .nav-item:is(:hover,:focus-visible) svg { color: var(--accent); transform: translateX(2px) rotate(-5deg) }
+
+}
+
+/* A fixed-position label clears the compact rail's scroll boundary. */
+.compact aside .nav-item::after {
+  content: attr(aria-label);
+  position: fixed;
+  left: calc(var(--compact) + 5px);
+  font-size: var(--fine);
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--overlay);
+  color: var(--text);
+  border: var(--line);
+  box-shadow: var(--rim), var(--shadow);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--fast), transform var(--duration) var(--ease);
+}
+.compact aside:not([data-dismissed]) .nav-item:is(:hover,:focus-visible)::after {
+  opacity: 1;
+  transform: none;
+}
+.chart-tip, .lab-tip { animation: rise var(--fast) var(--ease) }
+
+/* Native dialogs and popovers retain Escape, focus return and light dismiss. */
+.drawer, .service-sheet.card, .drawer::backdrop {
+  transition: opacity var(--duration), transform var(--duration) var(--ease),
+    display var(--duration) allow-discrete, overlay var(--duration) allow-discrete;
+}
+.drawer { transform: translateX(-100%) }
+.drawer::backdrop, .service-sheet.card { opacity: 0 }
+.service-sheet.card { transform: translateY(-6px) scale(.985); transform-origin: top right }
+.drawer[open], .service-sheet:popover-open, .drawer[open]::backdrop { opacity: 1; transform: none }
+@starting-style {
+  .drawer[open] { transform: translateX(-100%) }
+  .drawer[open]::backdrop { opacity: 0 }
+  .service-sheet:popover-open { opacity: 0; transform: translateY(-6px) scale(.985) }
+}
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    select, select::picker(select) { appearance: base-select }
+    select::picker(select) {
+      border: var(--line);
+      border-radius: 10px;
+      background: var(--overlay);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      padding: 4px;
+      animation: rise var(--fast) var(--ease);
+    }
+    option { padding: 8px; border-radius: 6px }
+    option:is(:checked,:hover,:focus-visible) { background: var(--surface-3); color: var(--text) }
+    select::picker-icon { transition: rotate var(--duration) var(--ease) }
+    select:open::picker-icon { rotate: 180deg }
+  }
+}
+@media (prefers-reduced-motion: reduce), (update: none) {
+  ::view-transition-group(*), ::view-transition-new(*), ::view-transition-old(*),
+  .drawer::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+  select::picker(select) { animation: none }
+  select::picker-icon { transition: none }
+}
